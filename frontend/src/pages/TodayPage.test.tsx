@@ -79,6 +79,7 @@ describe('Today', () => {
       ),
     ).toBeInTheDocument();
     expect(screen.getByText(t.estimate(13))).toBeInTheDocument();
+    expect(screen.getByText(t.questionsToday(17))).toHaveClass('whitespace-nowrap');
     // The screen's one obvious action: 56px with shadow-pop.
     expect(screen.getByRole('button', { name: t.start })).toHaveClass('min-h-14', 'shadow-pop');
     await user.click(screen.getByRole('button', { name: t.start }));
@@ -89,6 +90,22 @@ describe('Today', () => {
     expect(await screen.findByText('What is IAM?')).toBeInTheDocument();
     expect(screen.getByText(messages.review.title)).toBeInTheDocument();
     expect(screen.getByRole('link', { name: messages.review.back })).toHaveAttribute('href', '/');
+  });
+
+  it('goes quiet while a review is starting', async () => {
+    mockApi({
+      '/api/me': me(),
+      '/api/v1/review/today': json(today({ due: 3 })),
+      // Held open: the button stays in its starting state.
+      'POST /api/v1/study/sessions': () => new Promise<Response>(() => {}),
+    });
+    const user = userEvent.setup();
+    renderAt('/');
+
+    await user.click(await screen.findByRole('button', { name: t.start }));
+    const starting = await screen.findByRole('button', { name: t.starting });
+    expect(starting).toHaveAttribute('aria-disabled', 'true');
+    expect(starting).toHaveClass('aria-disabled:primary-disabled');
   });
 
   it('says one question in the singular, at least a minute', async () => {
