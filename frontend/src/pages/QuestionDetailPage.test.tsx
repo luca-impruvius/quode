@@ -29,10 +29,14 @@ describe('Question detail', () => {
     // Markdown is lazy-loaded: wait for the rendered emphasis.
     expect(await screen.findByText('HashMap', { selector: 'strong' })).toBeInTheDocument();
     expect(screen.getByText('chained', { selector: 'strong' })).toBeInTheDocument();
-    expect(screen.getByText(`Languages › Java › Collections · ${d.primary}`)).toBeInTheDocument();
-    expect(screen.getByText('Languages › Java')).toBeInTheDocument();
+    // Chips show the topic's own name; the full path is read out, with the primary one marked.
+    expect(screen.getByText('Collections')).toBeInTheDocument();
+    expect(screen.getByText(d.primaryTopic('Languages › Java › Collections'))).toBeInTheDocument();
+    expect(screen.getByText('Java')).toBeInTheDocument();
+    expect(screen.getByText('Languages › Java')).toHaveClass('sr-only');
+    expect(screen.queryByText(/· primary/)).not.toBeInTheDocument();
     expect(screen.getByText(messages.questionTypeNames.FLASHCARD)).toBeInTheDocument();
-    expect(screen.getByText(d.difficultyValue(2))).toBeInTheDocument();
+    expect(screen.getByText('Medium')).toBeInTheDocument();
     expect(screen.getByText(d.active)).toBeInTheDocument();
     const source = screen.getByRole('link', { name: 'docs.oracle.com' });
     expect(source).toHaveAttribute('href', 'https://docs.oracle.com/java');
