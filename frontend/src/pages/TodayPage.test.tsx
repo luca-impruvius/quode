@@ -72,6 +72,16 @@ describe('Today', () => {
     const router = renderAt('/');
 
     expect(await screen.findByText(t.counts(12, 5))).toBeInTheDocument();
+    // One big number that never wraps mid-phrase, then the split and a time estimate.
+    expect(
+      screen.getByText(
+        (_, el) => el?.tagName === 'P' && el.textContent === `17 ${t.questionsToday(17)}`,
+      ),
+    ).toBeInTheDocument();
+    expect(screen.getByText(t.estimate(13))).toBeInTheDocument();
+    expect(screen.getByText(t.questionsToday(17))).toHaveClass('whitespace-nowrap');
+    // The screen's one obvious action: 56px with shadow-pop.
+    expect(screen.getByRole('button', { name: t.start })).toHaveClass('min-h-14', 'shadow-pop');
     await user.click(screen.getByRole('button', { name: t.start }));
 
     await waitFor(() => expect(router.state.location.pathname).toBe('/quiz/r1'));
@@ -80,6 +90,36 @@ describe('Today', () => {
     expect(await screen.findByText('What is IAM?')).toBeInTheDocument();
     expect(screen.getByText(messages.review.title)).toBeInTheDocument();
     expect(screen.getByRole('link', { name: messages.review.back })).toHaveAttribute('href', '/');
+  });
+
+  it('goes quiet while a review is starting', async () => {
+    mockApi({
+      '/api/me': me(),
+      '/api/v1/review/today': json(today({ due: 3 })),
+      // Held open: the button stays in its starting state.
+      'POST /api/v1/study/sessions': () => new Promise<Response>(() => {}),
+    });
+    const user = userEvent.setup();
+    renderAt('/');
+
+    await user.click(await screen.findByRole('button', { name: t.start }));
+    const starting = await screen.findByRole('button', { name: t.starting });
+    expect(starting).toHaveAttribute('aria-disabled', 'true');
+    expect(starting).toHaveClass('aria-disabled:primary-disabled');
+  });
+
+  it('says one question in the singular, at least a minute', async () => {
+    mockApi({
+      '/api/me': me(),
+      '/api/v1/review/today': json(today({ due: 1, newWaiting: 0 })),
+    });
+    renderAt('/');
+
+    expect(await screen.findByText(t.estimate(1))).toBeInTheDocument();
+    expect(t.questionsToday(1)).toBe('question today');
+    expect(
+      screen.getByText((_, el) => el?.tagName === 'P' && el.textContent === '1 question today'),
+    ).toBeInTheDocument();
   });
 
   it('offers Continue while today’s review is unfinished', async () => {
@@ -93,6 +133,10 @@ describe('Today', () => {
 
     expect(await screen.findByText(t.counts(2, 1))).toBeInTheDocument();
     expect(screen.queryByRole('button', { name: t.start })).not.toBeInTheDocument();
+    expect(screen.getByRole('link', { name: new RegExp(t.continue) })).toHaveClass(
+      'min-h-14',
+      'shadow-pop',
+    );
     await user.click(screen.getByRole('link', { name: new RegExp(t.continue) }));
     await waitFor(() => expect(router.state.location.pathname).toBe('/quiz/r1'));
     expect(await screen.findByText('What is IAM?')).toBeInTheDocument();

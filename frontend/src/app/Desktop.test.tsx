@@ -36,6 +36,24 @@ afterEach(() => {
   vi.restoreAllMocks();
 });
 
+describe('Sidebar', () => {
+  it('marks the current place quietly, leaving yellow to the actions', async () => {
+    library();
+    renderAt('/');
+    const nav = await screen.findByRole('navigation', { name: messages.tabs.label });
+    const current = within(nav).getByRole('link', { name: messages.tabs.today });
+    expect(current).toHaveAttribute('aria-current', 'page');
+    expect(current).not.toHaveClass('bg-accent');
+    expect(current).toHaveClass('bg-surface-sunken');
+    // The icon keeps the small accent pill, as in the tab bar.
+    expect(current.querySelector('span')).toHaveClass('group-aria-[current=page]:bg-accent');
+    // Today stays phone-width beside the sidebar.
+    expect((await screen.findByRole('heading', { level: 1 })).closest('section')).toHaveClass(
+      'lg:max-w-md',
+    );
+  });
+});
+
 const item: LibraryItem = {
   id: 'q1',
   type: 'FLASHCARD',

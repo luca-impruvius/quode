@@ -8,8 +8,11 @@ import { daysFromToday } from '../lib/days';
 import { messages } from '../messages';
 
 const m = messages.today;
+// The screen's one obvious action: accent fill, shadow-pop, 56px (design-system/README.md).
 const primary =
-  'flex min-h-12 items-center justify-center rounded-md border-bold border-outline bg-accent px-space-4 font-semibold text-on-accent';
+  'flex min-h-14 items-center justify-center rounded-md border-bold border-outline bg-accent px-space-4 font-bold text-on-accent shadow-pop active:translate-x-0.5 active:translate-y-0.5 active:shadow-none';
+// A rough pace for the estimate: most questions take well under a minute.
+const secondsPerQuestion = 45;
 
 /**
  * Today (docs/specs/M3-daily-review.md, Screens): the greeting, "N to review · M new" with Start
@@ -21,7 +24,8 @@ export function TodayPage() {
   const today = useReviewToday();
 
   return (
-    <section className="flex flex-col gap-space-5">
+    // On desktop the column stays phone-width: a 900px button reads as a banner, not an action.
+    <section className="flex flex-col gap-space-5 lg:max-w-md">
       <p className="type-label text-ink-muted uppercase">{m.title}</p>
       <div className="flex items-center gap-space-3">
         <img src={duckMarkUrl} alt={m.duckAlt} className="size-12" />
@@ -31,6 +35,23 @@ export function TodayPage() {
       {today.isError && <ErrorNotice error={today.error} />}
       {today.data && <Queue today={today.data} timeZone={me.data?.timeZone} />}
     </section>
+  );
+}
+
+/** "17 questions today", then "12 to review · 5 new · about 13 min": the big line never wraps. */
+function Counts({ due, fresh }: { due: number; fresh: number }) {
+  const total = due + fresh;
+  const minutes = Math.max(1, Math.round((total * secondsPerQuestion) / 60));
+  return (
+    <div className="flex flex-col gap-space-1">
+      <p>
+        <span className="type-display">{total}</span>{' '}
+        <span className="type-title whitespace-nowrap">{m.questionsToday(total)}</span>
+      </p>
+      <p className="text-ink-muted">
+        <span>{m.counts(due, fresh)}</span> · <span>{m.estimate(minutes)}</span>
+      </p>
+    </div>
   );
 }
 
@@ -56,7 +77,7 @@ function Queue({ today, timeZone }: { today: ReviewToday; timeZone: string | und
     return (
       <div className="flex flex-col gap-space-4">
         {/* During Keep going / Learn more both counts are 0 (past today's limits): no "0 · 0". */}
-        {waiting && <p className="type-display">{m.counts(today.due, today.newWaiting)}</p>}
+        {waiting && <Counts due={today.due} fresh={today.newWaiting} />}
         {today.sessionId !== null ? (
           <Link to={`/quiz/${today.sessionId}`} className={`${primary} flex-col`}>
             <span>{m.continue}</span>
@@ -67,7 +88,8 @@ function Queue({ today, timeZone }: { today: ReviewToday; timeZone: string | und
             type="button"
             aria-disabled={start.isPending}
             onClick={() => onStart('NONE')}
-            className={primary}
+            // While starting it goes quiet, like any primary that can't be pressed.
+            className={`${primary} aria-disabled:primary-disabled aria-disabled:active:translate-none`}
           >
             {start.isPending ? m.starting : m.start}
           </button>
