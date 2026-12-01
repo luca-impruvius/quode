@@ -5,8 +5,8 @@
     "version" : "v0"
   },
   "servers" : [ {
-    "url" : "http://localhost/api",
-    "description" : "Generated server url"
+    "description" : "Generated server url",
+    "url" : "http://localhost/api"
   } ],
   "paths" : {
     "/client-errors" : {
