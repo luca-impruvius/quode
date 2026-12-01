@@ -9,6 +9,7 @@ import {
   type QuestionView,
 } from '../api/questions';
 import { useQuestionReview, useSaveQuestionReview, type QuestionReview } from '../api/review';
+import { leafName } from '../api/topics';
 import { useMe } from '../app/useMe';
 import { ErrorNotice } from '../components/ErrorNotice';
 import { Markdown } from '../components/Markdown';
@@ -154,13 +155,20 @@ function Details({ question: q }: { question: QuestionView }) {
       )}
       <ul className="flex flex-wrap gap-space-2" aria-label={messages.editor.topics}>
         {q.topics.map((topic) => (
+          // The chip shows the topic's own name, so it stays on one line; the full path is read out
+          // (and shown on hover), the primary topic marked by its outline and in words.
           <li
             key={topic.id}
-            className={`rounded-pill px-space-3 py-space-1 type-body-sm ${
+            className={`max-w-full truncate rounded-pill px-space-3 py-space-1 type-body-sm ${
               topic.primary ? 'border-bold border-outline font-semibold' : 'bg-surface-sunken'
             }`}
           >
-            {topic.primary ? `${topic.path} · ${d.primary}` : topic.path}
+            <span aria-hidden="true" title={topic.path}>
+              {leafName(topic.path)}
+            </span>
+            <span className="sr-only">
+              {topic.primary ? d.primaryTopic(topic.path) : topic.path}
+            </span>
           </li>
         ))}
       </ul>
@@ -252,7 +260,11 @@ function Details({ question: q }: { question: QuestionView }) {
             { onError: (error) => refreshOnConflict(q.id, error) },
           )
         }
-        className="h-12 rounded-md border-bold border-outline font-semibold disabled:opacity-45"
+        // Archive is the least likely action here: a quiet text button. Unarchive, on an archived
+        // question, is the main way out and keeps its outline.
+        className={`h-12 rounded-md font-semibold disabled:opacity-45 ${
+          archived ? 'border-bold border-outline' : 'text-ink-muted underline underline-offset-4'
+        }`}
       >
         {archived ? d.unarchive : d.archive}
       </button>

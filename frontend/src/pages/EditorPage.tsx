@@ -10,7 +10,7 @@ import {
   type QuestionType,
   type QuestionView,
 } from '../api/questions';
-import { topicPaths, useTopics, type Topic } from '../api/topics';
+import { leafName, topicPaths, useTopics, type Topic } from '../api/topics';
 import { ErrorNotice } from '../components/ErrorNotice';
 import { MarkdownField } from '../components/MarkdownField';
 import { Sheet } from '../components/Sheet';
@@ -508,7 +508,7 @@ function TopicChips({
       <ul className="flex flex-wrap gap-space-2">
         {ids.map((id) => {
           const path = paths.get(id) ?? '';
-          const name = path.split(' › ').at(-1) ?? path;
+          const name = leafName(path);
           const isPrimary = id === primary;
           return (
             <li
