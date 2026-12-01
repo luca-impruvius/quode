@@ -31,6 +31,11 @@ beforeEach(() => {
   }));
 });
 
+afterEach(() => {
+  vi.unstubAllGlobals();
+  vi.restoreAllMocks();
+});
+
 describe('Sidebar', () => {
   it('marks the current place quietly, leaving yellow to the actions', async () => {
     library();
@@ -40,12 +45,13 @@ describe('Sidebar', () => {
     expect(current).toHaveAttribute('aria-current', 'page');
     expect(current).not.toHaveClass('bg-accent');
     expect(current).toHaveClass('bg-surface-sunken');
+    // The icon keeps the small accent pill, as in the tab bar.
+    expect(current.querySelector('span')).toHaveClass('group-aria-[current=page]:bg-accent');
+    // Today stays phone-width beside the sidebar.
+    expect((await screen.findByRole('heading', { level: 1 })).closest('section')).toHaveClass(
+      'lg:max-w-md',
+    );
   });
-});
-
-afterEach(() => {
-  vi.unstubAllGlobals();
-  vi.restoreAllMocks();
 });
 
 const item: LibraryItem = {

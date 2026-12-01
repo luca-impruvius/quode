@@ -46,7 +46,7 @@ function Counts({ due, fresh }: { due: number; fresh: number }) {
     <div className="flex flex-col gap-space-1">
       <p>
         <span className="type-display">{total}</span>{' '}
-        <span className="type-title">{m.questionsToday(total)}</span>
+        <span className="type-title whitespace-nowrap">{m.questionsToday(total)}</span>
       </p>
       <p className="text-ink-muted">
         <span>{m.counts(due, fresh)}</span> · <span>{m.estimate(minutes)}</span>
@@ -88,7 +88,8 @@ function Queue({ today, timeZone }: { today: ReviewToday; timeZone: string | und
             type="button"
             aria-disabled={start.isPending}
             onClick={() => onStart('NONE')}
-            className={primary}
+            // While starting it goes quiet, like any primary that can't be pressed.
+            className={`${primary} aria-disabled:primary-disabled aria-disabled:active:translate-none`}
           >
             {start.isPending ? m.starting : m.start}
           </button>
