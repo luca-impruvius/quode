@@ -14,7 +14,10 @@ export const messages = {
     title: 'Today',
     greeting: (firstName: string) => `Hello, ${firstName}`,
     duckAlt: 'The Quode duck',
+    // After the big number: "17 questions today".
+    questionsToday: (n: number) => (n === 1 ? 'question today' : 'questions today'),
     counts: (due: number, fresh: number) => `${due} to review · ${fresh} new`,
+    estimate: (minutes: number) => `about ${minutes} min`,
     start: 'Start review',
     starting: 'Starting…',
     continue: 'Continue',

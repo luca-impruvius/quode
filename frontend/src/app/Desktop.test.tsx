@@ -31,6 +31,18 @@ beforeEach(() => {
   }));
 });
 
+describe('Sidebar', () => {
+  it('marks the current place quietly, leaving yellow to the actions', async () => {
+    library();
+    renderAt('/');
+    const nav = await screen.findByRole('navigation', { name: messages.tabs.label });
+    const current = within(nav).getByRole('link', { name: messages.tabs.today });
+    expect(current).toHaveAttribute('aria-current', 'page');
+    expect(current).not.toHaveClass('bg-accent');
+    expect(current).toHaveClass('bg-surface-sunken');
+  });
+});
+
 afterEach(() => {
   vi.unstubAllGlobals();
   vi.restoreAllMocks();

@@ -72,6 +72,13 @@ describe('Today', () => {
     const router = renderAt('/');
 
     expect(await screen.findByText(t.counts(12, 5))).toBeInTheDocument();
+    // One big number that never wraps mid-phrase, then the split and a time estimate.
+    expect(
+      screen.getByText(
+        (_, el) => el?.tagName === 'P' && el.textContent === `17 ${t.questionsToday(17)}`,
+      ),
+    ).toBeInTheDocument();
+    expect(screen.getByText(t.estimate(13))).toBeInTheDocument();
     await user.click(screen.getByRole('button', { name: t.start }));
 
     await waitFor(() => expect(router.state.location.pathname).toBe('/quiz/r1'));

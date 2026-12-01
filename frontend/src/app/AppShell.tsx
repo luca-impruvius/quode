@@ -74,13 +74,17 @@ function Sidebar() {
           key={to}
           to={to}
           end
+          // As in the tab bar: a quiet row with the icon in a small accent pill, so yellow stays
+          // with the actions (one obvious action per screen).
           className={({ isActive }) =>
-            `flex min-h-11 items-center gap-space-3 rounded-md px-space-3 ${
-              isActive ? 'bg-accent font-bold text-on-accent' : 'text-ink-muted'
+            `group flex min-h-11 items-center gap-space-3 rounded-md px-space-2 ${
+              isActive ? 'bg-surface-sunken font-bold text-ink' : 'text-ink-muted'
             }`
           }
         >
-          <Icon aria-hidden="true" size={20} strokeWidth={2} />
+          <span className="flex h-6 w-9 items-center justify-center rounded-pill group-aria-[current=page]:bg-accent group-aria-[current=page]:text-on-accent">
+            <Icon aria-hidden="true" size={20} strokeWidth={2} />
+          </span>
           {label}
         </NavLink>
       ))}
