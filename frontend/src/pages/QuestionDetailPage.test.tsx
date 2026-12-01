@@ -127,7 +127,10 @@ describe('Question detail', () => {
 
     await userEvent.click(await screen.findByRole('button', { name: d.unarchive }));
 
-    expect(await screen.findByRole('button', { name: d.archive })).toBeInTheDocument();
+    const archive = await screen.findByRole('button', { name: d.archive });
+    // Archive is a quiet text button; Unarchive keeps its outline.
+    expect(archive).toHaveClass('text-ink-muted', 'underline');
+    expect(archive).not.toHaveClass('border-outline');
     const call = fetchMock.mock.calls.find(([url]) => String(url).endsWith('/unarchive'));
     expect(JSON.parse(String(call?.[1]?.body))).toEqual({ version: 7 });
   });
@@ -150,7 +153,7 @@ describe('Question detail', () => {
 
     await userEvent.click(await screen.findByRole('button', { name: d.archive }));
 
-    expect(await screen.findByRole('button', { name: d.unarchive })).toBeInTheDocument();
+    expect(await screen.findByRole('button', { name: d.unarchive })).toHaveClass('border-outline');
     expect(screen.getByText(d.archivedBanner)).toBeInTheDocument();
     expect(screen.getByText(d.archived)).toBeInTheDocument();
     const call = fetchMock.mock.calls.find(([url]) => String(url).endsWith('/archive'));
@@ -375,7 +378,9 @@ describe('Question detail review controls', () => {
     renderAt('/questions/q1');
 
     const term = await nextReview();
-    expect(await within(term.parentElement as HTMLElement).findByText(d.isNew)).toBeInTheDocument();
+    expect(
+      await within(term.parentElement as HTMLElement).findByText('Not studied yet'),
+    ).toBeInTheDocument();
     const toggle = await screen.findByRole('switch', { name: d.learnNext });
     expect(toggle).toHaveAttribute('aria-checked', 'false');
 

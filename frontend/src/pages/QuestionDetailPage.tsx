@@ -9,6 +9,7 @@ import {
   type QuestionView,
 } from '../api/questions';
 import { useQuestionReview, useSaveQuestionReview, type QuestionReview } from '../api/review';
+import { leafName } from '../api/topics';
 import { useMe } from '../app/useMe';
 import { ErrorNotice } from '../components/ErrorNotice';
 import { Markdown } from '../components/Markdown';
@@ -158,12 +159,13 @@ function Details({ question: q }: { question: QuestionView }) {
           // (and shown on hover), the primary topic marked by its outline and in words.
           <li
             key={topic.id}
-            title={topic.path}
             className={`max-w-full truncate rounded-pill px-space-3 py-space-1 type-body-sm ${
               topic.primary ? 'border-bold border-outline font-semibold' : 'bg-surface-sunken'
             }`}
           >
-            <span aria-hidden="true">{topic.path.split(' › ').at(-1)}</span>
+            <span aria-hidden="true" title={topic.path}>
+              {leafName(topic.path)}
+            </span>
             <span className="sr-only">
               {topic.primary ? d.primaryTopic(topic.path) : topic.path}
             </span>

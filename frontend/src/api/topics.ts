@@ -11,6 +11,11 @@ export type Topic = components['schemas']['TopicView'];
 const topicsKey = ['topics'] as const;
 
 /** "Languages › Java" for every topic; the API sends parents before children. */
+/** "Collections" for "Languages › Java › Collections". */
+export function leafName(path: string): string {
+  return path.split(' › ').at(-1) ?? path;
+}
+
 export function topicPaths(topics: Topic[]): Map<string, string> {
   const paths = new Map<string, string>();
   for (const topic of topics) {
