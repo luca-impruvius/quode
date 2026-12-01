@@ -1,1673 +1,1672 @@
 {
-    "openapi" : "3.1.0",
-    "info" : {
-      "title" : "OpenAPI definition",
-      "version" : "v0"
-    },
-    "servers" : [ {
-      "description" : "Generated server url",
-      "url" : "http://localhost/api"
-    } ],
-    "paths" : {
-      "/client-errors" : {
-        "post" : {
-          "operationId" : "report",
-          "responses" : {
-            "204" : {
-              "description" : "No Content"
-            }
-          },
-          "tags" : [ "client-error-controller" ]
-        }
-      },
-      "/me" : {
-        "get" : {
-          "operationId" : "me",
-          "responses" : {
-            "200" : {
-              "content" : {
-                "application/json" : {
-                  "schema" : {
-                    "$ref" : "#/components/schemas/MeResponse"
-                  }
-                }
-              },
-              "description" : "OK"
-            }
-          },
-          "tags" : [ "me-controller" ]
-        }
-      },
-      "/v1/imports" : {
-        "post" : {
-          "operationId" : "importQuestions",
-          "parameters" : [ {
-            "in" : "query",
-            "name" : "dryRun",
-            "required" : false,
-            "schema" : {
-              "type" : "boolean",
-              "default" : false
-            }
-          } ],
-          "requestBody" : {
-            "content" : {
-              "application/json" : {
-                "schema" : {
-                  "$ref" : "#/components/schemas/ImportInput"
-                }
-              }
-            },
-            "required" : true
-          },
-          "responses" : {
-            "200" : {
-              "content" : {
-                "application/json" : {
-                  "schema" : {
-                    "$ref" : "#/components/schemas/ImportReport"
-                  }
-                }
-              },
-              "description" : "OK"
-            }
-          },
-          "tags" : [ "import-controller" ]
-        }
-      },
-      "/v1/me/settings" : {
-        "get" : {
-          "operationId" : "getSettings",
-          "responses" : {
-            "200" : {
-              "content" : {
-                "application/json" : {
-                  "schema" : {
-                    "$ref" : "#/components/schemas/Settings"
-                  }
-                }
-              },
-              "description" : "OK"
-            }
-          },
-          "tags" : [ "settings-controller" ]
+  "openapi" : "3.1.0",
+  "info" : {
+    "title" : "OpenAPI definition",
+    "version" : "v0"
+  },
+  "servers" : [ {
+    "description" : "Generated server url",
+    "url" : "http://localhost/api"
+  } ],
+  "paths" : {
+    "/client-errors" : {
+      "post" : {
+        "operationId" : "report",
+        "responses" : {
+          "204" : {
+            "description" : "No Content"
+          }
         },
-        "put" : {
-          "operationId" : "saveSettings",
-          "requestBody" : {
-            "content" : {
-              "application/json" : {
-                "schema" : {
-                  "$ref" : "#/components/schemas/SettingsInput"
-                }
-              }
-            },
-            "required" : true
-          },
-          "responses" : {
-            "200" : {
-              "content" : {
-                "application/json" : {
-                  "schema" : {
-                    "$ref" : "#/components/schemas/Settings"
-                  }
-                }
-              },
-              "description" : "OK"
-            }
-          },
-          "tags" : [ "settings-controller" ]
-        }
-      },
-      "/v1/questions" : {
-        "get" : {
-          "operationId" : "list_1",
-          "parameters" : [ {
-            "in" : "query",
-            "name" : "topicId",
-            "required" : false,
-            "schema" : {
-              "type" : "string",
-              "format" : "uuid"
-            }
-          }, {
-            "in" : "query",
-            "name" : "type",
-            "required" : false,
-            "schema" : {
-              "type" : "string",
-              "enum" : [ "FLASHCARD", "SINGLE_CHOICE", "MULTIPLE_CHOICE", "OPEN_TEXT" ]
-            }
-          }, {
-            "in" : "query",
-            "name" : "difficulty",
-            "required" : false,
-            "schema" : {
-              "type" : "integer",
-              "format" : "int32"
-            }
-          }, {
-            "in" : "query",
-            "name" : "status",
-            "required" : false,
-            "schema" : {
-              "type" : "string",
-              "default" : "ACTIVE"
-            }
-          }, {
-            "in" : "query",
-            "name" : "q",
-            "required" : false,
-            "schema" : {
-              "type" : "string"
-            }
-          }, {
-            "in" : "query",
-            "name" : "sort",
-            "required" : false,
-            "schema" : {
-              "type" : "string",
-              "default" : "created"
-            }
-          }, {
-            "in" : "query",
-            "name" : "page",
-            "required" : false,
-            "schema" : {
-              "type" : "integer",
-              "format" : "int32",
-              "default" : 0
-            }
-          }, {
-            "in" : "query",
-            "name" : "size",
-            "required" : false,
-            "schema" : {
-              "type" : "integer",
-              "format" : "int32",
-              "default" : 20
-            }
-          } ],
-          "responses" : {
-            "200" : {
-              "content" : {
-                "application/json" : {
-                  "schema" : {
-                    "$ref" : "#/components/schemas/LibraryPage"
-                  }
-                }
-              },
-              "description" : "OK"
-            }
-          },
-          "tags" : [ "question-controller" ]
-        },
-        "post" : {
-          "operationId" : "create_1",
-          "requestBody" : {
-            "content" : {
-              "application/json" : {
-                "schema" : {
-                  "$ref" : "#/components/schemas/QuestionInput"
-                }
-              }
-            },
-            "required" : true
-          },
-          "responses" : {
-            "201" : {
-              "content" : {
-                "application/json" : {
-                  "schema" : {
-                    "$ref" : "#/components/schemas/QuestionView"
-                  }
-                }
-              },
-              "description" : "Created"
-            }
-          },
-          "tags" : [ "question-controller" ]
-        }
-      },
-      "/v1/questions/export" : {
-        "get" : {
-          "operationId" : "export",
-          "parameters" : [ {
-            "in" : "query",
-            "name" : "status",
-            "required" : false,
-            "schema" : {
-              "type" : "string",
-              "default" : "DRAFT"
-            }
-          }, {
-            "in" : "query",
-            "name" : "topicId",
-            "required" : false,
-            "schema" : {
-              "type" : "string",
-              "format" : "uuid"
-            }
-          } ],
-          "responses" : {
-            "200" : {
-              "content" : {
-                "application/json" : {
-                  "schema" : {
-                    "$ref" : "#/components/schemas/ExportFile"
-                  }
-                }
-              },
-              "description" : "OK"
-            }
-          },
-          "tags" : [ "export-controller" ]
-        }
-      },
-      "/v1/questions/{id}" : {
-        "get" : {
-          "operationId" : "get",
-          "parameters" : [ {
-            "in" : "path",
-            "name" : "id",
-            "required" : true,
-            "schema" : {
-              "type" : "string",
-              "format" : "uuid"
-            }
-          } ],
-          "responses" : {
-            "200" : {
-              "content" : {
-                "application/json" : {
-                  "schema" : {
-                    "$ref" : "#/components/schemas/QuestionView"
-                  }
-                }
-              },
-              "description" : "OK"
-            }
-          },
-          "tags" : [ "question-controller" ]
-        },
-        "put" : {
-          "operationId" : "update",
-          "parameters" : [ {
-            "in" : "path",
-            "name" : "id",
-            "required" : true,
-            "schema" : {
-              "type" : "string",
-              "format" : "uuid"
-            }
-          } ],
-          "requestBody" : {
-            "content" : {
-              "application/json" : {
-                "schema" : {
-                  "$ref" : "#/components/schemas/QuestionInput"
-                }
-              }
-            },
-            "required" : true
-          },
-          "responses" : {
-            "200" : {
-              "content" : {
-                "application/json" : {
-                  "schema" : {
-                    "$ref" : "#/components/schemas/QuestionView"
-                  }
-                }
-              },
-              "description" : "OK"
-            }
-          },
-          "tags" : [ "question-controller" ]
-        }
-      },
-      "/v1/questions/{id}/archive" : {
-        "post" : {
-          "operationId" : "archive",
-          "parameters" : [ {
-            "in" : "path",
-            "name" : "id",
-            "required" : true,
-            "schema" : {
-              "type" : "string",
-              "format" : "uuid"
-            }
-          } ],
-          "requestBody" : {
-            "content" : {
-              "application/json" : {
-                "schema" : {
-                  "$ref" : "#/components/schemas/VersionInput"
-                }
-              }
-            },
-            "required" : true
-          },
-          "responses" : {
-            "200" : {
-              "content" : {
-                "application/json" : {
-                  "schema" : {
-                    "$ref" : "#/components/schemas/QuestionView"
-                  }
-                }
-              },
-              "description" : "OK"
-            }
-          },
-          "tags" : [ "question-controller" ]
-        }
-      },
-      "/v1/questions/{id}/flag" : {
-        "post" : {
-          "operationId" : "flag",
-          "parameters" : [ {
-            "in" : "path",
-            "name" : "id",
-            "required" : true,
-            "schema" : {
-              "type" : "string",
-              "format" : "uuid"
-            }
-          } ],
-          "requestBody" : {
-            "content" : {
-              "application/json" : {
-                "schema" : {
-                  "$ref" : "#/components/schemas/FlagInput"
-                }
-              }
-            },
-            "required" : true
-          },
-          "responses" : {
-            "200" : {
-              "content" : {
-                "application/json" : {
-                  "schema" : {
-                    "$ref" : "#/components/schemas/QuestionView"
-                  }
-                }
-              },
-              "description" : "OK"
-            }
-          },
-          "tags" : [ "question-controller" ]
-        }
-      },
-      "/v1/questions/{id}/review" : {
-        "get" : {
-          "operationId" : "getQuestionReview",
-          "parameters" : [ {
-            "in" : "path",
-            "name" : "id",
-            "required" : true,
-            "schema" : {
-              "type" : "string",
-              "format" : "uuid"
-            }
-          } ],
-          "responses" : {
-            "200" : {
-              "content" : {
-                "application/json" : {
-                  "schema" : {
-                    "$ref" : "#/components/schemas/QuestionReview"
-                  }
-                }
-              },
-              "description" : "OK"
-            }
-          },
-          "tags" : [ "review-controller" ]
-        },
-        "put" : {
-          "operationId" : "saveQuestionReview",
-          "parameters" : [ {
-            "in" : "path",
-            "name" : "id",
-            "required" : true,
-            "schema" : {
-              "type" : "string",
-              "format" : "uuid"
-            }
-          } ],
-          "requestBody" : {
-            "content" : {
-              "application/json" : {
-                "schema" : {
-                  "$ref" : "#/components/schemas/ReviewControls"
-                }
-              }
-            },
-            "required" : true
-          },
-          "responses" : {
-            "200" : {
-              "content" : {
-                "application/json" : {
-                  "schema" : {
-                    "$ref" : "#/components/schemas/QuestionReview"
-                  }
-                }
-              },
-              "description" : "OK"
-            }
-          },
-          "tags" : [ "review-controller" ]
-        }
-      },
-      "/v1/questions/{id}/unarchive" : {
-        "post" : {
-          "operationId" : "unarchive",
-          "parameters" : [ {
-            "in" : "path",
-            "name" : "id",
-            "required" : true,
-            "schema" : {
-              "type" : "string",
-              "format" : "uuid"
-            }
-          } ],
-          "requestBody" : {
-            "content" : {
-              "application/json" : {
-                "schema" : {
-                  "$ref" : "#/components/schemas/VersionInput"
-                }
-              }
-            },
-            "required" : true
-          },
-          "responses" : {
-            "200" : {
-              "content" : {
-                "application/json" : {
-                  "schema" : {
-                    "$ref" : "#/components/schemas/QuestionView"
-                  }
-                }
-              },
-              "description" : "OK"
-            }
-          },
-          "tags" : [ "question-controller" ]
-        }
-      },
-      "/v1/questions/{id}/unflag" : {
-        "post" : {
-          "operationId" : "unflag",
-          "parameters" : [ {
-            "in" : "path",
-            "name" : "id",
-            "required" : true,
-            "schema" : {
-              "type" : "string",
-              "format" : "uuid"
-            }
-          } ],
-          "requestBody" : {
-            "content" : {
-              "application/json" : {
-                "schema" : {
-                  "$ref" : "#/components/schemas/VersionInput"
-                }
-              }
-            },
-            "required" : true
-          },
-          "responses" : {
-            "200" : {
-              "content" : {
-                "application/json" : {
-                  "schema" : {
-                    "$ref" : "#/components/schemas/QuestionView"
-                  }
-                }
-              },
-              "description" : "OK"
-            }
-          },
-          "tags" : [ "question-controller" ]
-        }
-      },
-      "/v1/review/today" : {
-        "get" : {
-          "operationId" : "getReviewToday",
-          "responses" : {
-            "200" : {
-              "content" : {
-                "application/json" : {
-                  "schema" : {
-                    "$ref" : "#/components/schemas/ReviewToday"
-                  }
-                }
-              },
-              "description" : "OK"
-            }
-          },
-          "tags" : [ "review-controller" ]
-        }
-      },
-      "/v1/study/sessions" : {
-        "post" : {
-          "operationId" : "startSession",
-          "requestBody" : {
-            "content" : {
-              "application/json" : {
-                "schema" : {
-                  "$ref" : "#/components/schemas/StartSession"
-                }
-              }
-            },
-            "required" : true
-          },
-          "responses" : {
-            "200" : {
-              "content" : {
-                "application/json" : {
-                  "schema" : {
-                    "$ref" : "#/components/schemas/SessionView"
-                  }
-                }
-              },
-              "description" : "OK"
-            },
-            "201" : {
-              "content" : {
-                "application/json" : {
-                  "schema" : {
-                    "$ref" : "#/components/schemas/SessionView"
-                  }
-                }
-              },
-              "description" : "Created"
-            }
-          },
-          "tags" : [ "study-controller" ]
-        }
-      },
-      "/v1/study/sessions/{id}" : {
-        "get" : {
-          "operationId" : "getSession",
-          "parameters" : [ {
-            "in" : "path",
-            "name" : "id",
-            "required" : true,
-            "schema" : {
-              "type" : "string",
-              "format" : "uuid"
-            }
-          } ],
-          "responses" : {
-            "200" : {
-              "content" : {
-                "application/json" : {
-                  "schema" : {
-                    "$ref" : "#/components/schemas/SessionView"
-                  }
-                }
-              },
-              "description" : "OK"
-            }
-          },
-          "tags" : [ "study-controller" ]
-        }
-      },
-      "/v1/study/sessions/{id}/answers" : {
-        "post" : {
-          "operationId" : "answerQuestion",
-          "parameters" : [ {
-            "in" : "path",
-            "name" : "id",
-            "required" : true,
-            "schema" : {
-              "type" : "string",
-              "format" : "uuid"
-            }
-          } ],
-          "requestBody" : {
-            "content" : {
-              "application/json" : {
-                "schema" : {
-                  "$ref" : "#/components/schemas/AnswerInput"
-                }
-              }
-            },
-            "required" : true
-          },
-          "responses" : {
-            "200" : {
-              "content" : {
-                "application/json" : {
-                  "schema" : {
-                    "$ref" : "#/components/schemas/AnswerResult"
-                  }
-                }
-              },
-              "description" : "OK"
-            }
-          },
-          "tags" : [ "study-controller" ]
-        }
-      },
-      "/v1/study/sessions/{id}/finish" : {
-        "post" : {
-          "operationId" : "finishSession",
-          "parameters" : [ {
-            "in" : "path",
-            "name" : "id",
-            "required" : true,
-            "schema" : {
-              "type" : "string",
-              "format" : "uuid"
-            }
-          } ],
-          "responses" : {
-            "200" : {
-              "content" : {
-                "application/json" : {
-                  "schema" : {
-                    "$ref" : "#/components/schemas/FinishResult"
-                  }
-                }
-              },
-              "description" : "OK"
-            }
-          },
-          "tags" : [ "study-controller" ]
-        }
-      },
-      "/v1/topics" : {
-        "get" : {
-          "operationId" : "list",
-          "responses" : {
-            "200" : {
-              "content" : {
-                "application/json" : {
-                  "schema" : {
-                    "type" : "array",
-                    "items" : {
-                      "$ref" : "#/components/schemas/TopicView"
-                    }
-                  }
-                }
-              },
-              "description" : "OK"
-            }
-          },
-          "tags" : [ "topic-controller" ]
-        },
-        "post" : {
-          "operationId" : "create",
-          "requestBody" : {
-            "content" : {
-              "application/json" : {
-                "schema" : {
-                  "$ref" : "#/components/schemas/CreateTopic"
-                }
-              }
-            },
-            "required" : true
-          },
-          "responses" : {
-            "201" : {
-              "content" : {
-                "application/json" : {
-                  "schema" : {
-                    "$ref" : "#/components/schemas/TopicView"
-                  }
-                }
-              },
-              "description" : "Created"
-            }
-          },
-          "tags" : [ "topic-controller" ]
-        }
-      },
-      "/v1/topics/starter" : {
-        "post" : {
-          "operationId" : "addStarterTopics",
-          "responses" : {
-            "201" : {
-              "content" : {
-                "application/json" : {
-                  "schema" : {
-                    "type" : "array",
-                    "items" : {
-                      "$ref" : "#/components/schemas/TopicView"
-                    }
-                  }
-                }
-              },
-              "description" : "Created"
-            }
-          },
-          "tags" : [ "topic-controller" ]
-        }
-      },
-      "/v1/topics/{id}" : {
-        "delete" : {
-          "operationId" : "delete",
-          "parameters" : [ {
-            "in" : "path",
-            "name" : "id",
-            "required" : true,
-            "schema" : {
-              "type" : "string",
-              "format" : "uuid"
-            }
-          } ],
-          "responses" : {
-            "204" : {
-              "description" : "No Content"
-            }
-          },
-          "tags" : [ "topic-controller" ]
-        }
-      },
-      "/v1/topics/{id}/name" : {
-        "put" : {
-          "operationId" : "rename",
-          "parameters" : [ {
-            "in" : "path",
-            "name" : "id",
-            "required" : true,
-            "schema" : {
-              "type" : "string",
-              "format" : "uuid"
-            }
-          } ],
-          "requestBody" : {
-            "content" : {
-              "application/json" : {
-                "schema" : {
-                  "$ref" : "#/components/schemas/RenameTopic"
-                }
-              }
-            },
-            "required" : true
-          },
-          "responses" : {
-            "200" : {
-              "content" : {
-                "application/json" : {
-                  "schema" : {
-                    "$ref" : "#/components/schemas/TopicView"
-                  }
-                }
-              },
-              "description" : "OK"
-            }
-          },
-          "tags" : [ "topic-controller" ]
-        }
-      },
-      "/v1/topics/{id}/parent" : {
-        "put" : {
-          "operationId" : "move",
-          "parameters" : [ {
-            "in" : "path",
-            "name" : "id",
-            "required" : true,
-            "schema" : {
-              "type" : "string",
-              "format" : "uuid"
-            }
-          } ],
-          "requestBody" : {
-            "content" : {
-              "application/json" : {
-                "schema" : {
-                  "$ref" : "#/components/schemas/MoveTopic"
-                }
-              }
-            },
-            "required" : true
-          },
-          "responses" : {
-            "200" : {
-              "content" : {
-                "application/json" : {
-                  "schema" : {
-                    "$ref" : "#/components/schemas/TopicView"
-                  }
-                }
-              },
-              "description" : "OK"
-            }
-          },
-          "tags" : [ "topic-controller" ]
-        }
+        "tags" : [ "client-error-controller" ]
       }
     },
-    "components" : {
-      "schemas" : {
-        "AnswerInput" : {
-          "type" : "object",
-          "properties" : {
-            "grade" : {
-              "type" : [ "string", "null" ]
-            },
-            "questionId" : {
-              "type" : "string",
-              "format" : "uuid"
-            },
-            "selectedOptionIds" : {
-              "type" : "array",
-              "items" : {
-                "type" : "string",
-                "format" : "uuid"
+    "/me" : {
+      "get" : {
+        "operationId" : "me",
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/MeResponse"
+                }
               }
-            }
+            },
+            "description" : "OK"
           }
         },
-        "AnswerResult" : {
-          "type" : "object",
-          "properties" : {
-            "answerMd" : {
-              "type" : [ "string", "null" ]
-            },
-            "correctOptionIds" : {
-              "type" : "array",
-              "items" : {
-                "type" : "string",
-                "format" : "uuid"
+        "tags" : [ "me-controller" ]
+      }
+    },
+    "/v1/imports" : {
+      "post" : {
+        "operationId" : "importQuestions",
+        "parameters" : [ {
+          "in" : "query",
+          "name" : "dryRun",
+          "required" : false,
+          "schema" : {
+            "type" : "boolean",
+            "default" : false
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/ImportInput"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ImportReport"
+                }
               }
             },
-            "explanationMd" : {
-              "type" : [ "string", "null" ]
-            },
-            "outcome" : {
-              "type" : "string"
-            },
-            "session" : {
-              "$ref" : "#/components/schemas/SessionView"
-            }
-          },
-          "required" : [ "answerMd", "correctOptionIds", "explanationMd", "outcome", "session" ]
-        },
-        "CardOption" : {
-          "type" : "object",
-          "properties" : {
-            "id" : {
-              "type" : "string",
-              "format" : "uuid"
-            },
-            "textMd" : {
-              "type" : "string"
-            }
-          },
-          "required" : [ "id", "textMd" ]
-        },
-        "CreateTopic" : {
-          "type" : "object",
-          "properties" : {
-            "name" : {
-              "type" : "string"
-            },
-            "parentId" : {
-              "type" : "string",
-              "format" : "uuid"
-            }
+            "description" : "OK"
           }
         },
-        "ExportFile" : {
-          "type" : "object",
-          "properties" : {
-            "questions" : {
-              "type" : "array",
-              "items" : {
-                "$ref" : "#/components/schemas/ExportItem"
+        "tags" : [ "import-controller" ]
+      }
+    },
+    "/v1/me/settings" : {
+      "get" : {
+        "operationId" : "getSettings",
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Settings"
+                }
               }
             },
-            "remaining" : {
-              "type" : "integer",
-              "format" : "int32"
-            },
-            "topic" : {
-              "type" : [ "string", "null" ]
-            }
-          },
-          "required" : [ "questions", "remaining", "topic" ]
-        },
-        "ExportItem" : {
-          "type" : "object",
-          "properties" : {
-            "answer" : {
-              "type" : [ "string", "null" ]
-            },
-            "difficulty" : {
-              "type" : "integer",
-              "format" : "int32"
-            },
-            "explanation" : {
-              "type" : [ "string", "null" ]
-            },
-            "id" : {
-              "type" : "string",
-              "format" : "uuid"
-            },
-            "options" : {
-              "type" : "array",
-              "items" : {
-                "$ref" : "#/components/schemas/ExportOption"
-              }
-            },
-            "prompt" : {
-              "type" : "string"
-            },
-            "sourceUrl" : {
-              "type" : [ "string", "null" ]
-            },
-            "topics" : {
-              "type" : "array",
-              "items" : {
-                "type" : "string"
-              }
-            },
-            "type" : {
-              "type" : "string",
-              "enum" : [ "FLASHCARD", "SINGLE_CHOICE", "MULTIPLE_CHOICE", "OPEN_TEXT" ]
-            }
-          },
-          "required" : [ "answer", "difficulty", "explanation", "id", "options", "prompt", "sourceUrl", "topics", "type" ]
-        },
-        "ExportOption" : {
-          "type" : "object",
-          "properties" : {
-            "correct" : {
-              "type" : "boolean"
-            },
-            "text" : {
-              "type" : "string"
-            }
-          },
-          "required" : [ "correct", "text" ]
-        },
-        "FinishResult" : {
-          "type" : "object",
-          "properties" : {
-            "answered" : {
-              "type" : "integer",
-              "format" : "int32"
-            },
-            "correct" : {
-              "type" : "integer",
-              "format" : "int32"
-            },
-            "missed" : {
-              "type" : "array",
-              "items" : {
-                "$ref" : "#/components/schemas/MissedQuestion"
-              }
-            },
-            "missedQuestionIds" : {
-              "type" : "array",
-              "items" : {
-                "type" : "string",
-                "format" : "uuid"
-              }
-            },
-            "partial" : {
-              "type" : "integer",
-              "format" : "int32"
-            },
-            "total" : {
-              "type" : "integer",
-              "format" : "int32"
-            },
-            "wrong" : {
-              "type" : "integer",
-              "format" : "int32"
-            }
-          },
-          "required" : [ "answered", "correct", "missed", "missedQuestionIds", "partial", "total", "wrong" ]
-        },
-        "FlagInput" : {
-          "type" : "object",
-          "properties" : {
-            "note" : {
-              "type" : "string"
-            },
-            "version" : {
-              "type" : "integer",
-              "format" : "int64"
-            }
+            "description" : "OK"
           }
         },
-        "ImportInput" : {
-          "type" : "object",
-          "properties" : {
-            "questions" : {
-              "type" : "array",
-              "items" : {
-                "$ref" : "#/components/schemas/ImportItem"
+        "tags" : [ "settings-controller" ]
+      },
+      "put" : {
+        "operationId" : "saveSettings",
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/SettingsInput"
               }
-            },
-            "topic" : {
-              "type" : [ "string", "null" ]
-            }
-          }
-        },
-        "ImportItem" : {
-          "type" : "object",
-          "properties" : {
-            "answer" : {
-              "type" : [ "string", "null" ]
-            },
-            "difficulty" : {
-              "type" : "integer",
-              "format" : "int32"
-            },
-            "explanation" : {
-              "type" : [ "string", "null" ]
-            },
-            "id" : {
-              "type" : [ "string", "null" ]
-            },
-            "options" : {
-              "type" : "array",
-              "items" : {
-                "$ref" : "#/components/schemas/ImportOption"
-              }
-            },
-            "prompt" : {
-              "type" : [ "string", "null" ]
-            },
-            "sourceUrl" : {
-              "type" : [ "string", "null" ]
-            },
-            "topics" : {
-              "type" : "array",
-              "items" : {
-                "type" : "string"
-              }
-            },
-            "type" : {
-              "type" : [ "string", "null" ]
-            }
-          }
-        },
-        "ImportOption" : {
-          "type" : "object",
-          "properties" : {
-            "correct" : {
-              "type" : "boolean"
-            },
-            "text" : {
-              "type" : "string"
-            }
-          }
-        },
-        "ImportProblem" : {
-          "type" : "object",
-          "properties" : {
-            "index" : {
-              "type" : "integer",
-              "format" : "int32"
-            },
-            "reason" : {
-              "type" : "string"
             }
           },
-          "required" : [ "index", "reason" ]
+          "required" : true
         },
-        "ImportReport" : {
-          "type" : "object",
-          "properties" : {
-            "created" : {
-              "type" : "integer",
-              "format" : "int32"
-            },
-            "drafts" : {
-              "type" : "integer",
-              "format" : "int32"
-            },
-            "filled" : {
-              "type" : "integer",
-              "format" : "int32"
-            },
-            "problems" : {
-              "type" : "array",
-              "items" : {
-                "$ref" : "#/components/schemas/ImportProblem"
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Settings"
+                }
               }
             },
-            "skippedDuplicates" : {
-              "type" : "integer",
-              "format" : "int32"
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "settings-controller" ]
+      }
+    },
+    "/v1/questions" : {
+      "get" : {
+        "operationId" : "list_1",
+        "parameters" : [ {
+          "in" : "query",
+          "name" : "topicId",
+          "required" : false,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        }, {
+          "in" : "query",
+          "name" : "type",
+          "required" : false,
+          "schema" : {
+            "type" : "string",
+            "enum" : [ "FLASHCARD", "SINGLE_CHOICE", "MULTIPLE_CHOICE", "OPEN_TEXT" ]
+          }
+        }, {
+          "in" : "query",
+          "name" : "difficulty",
+          "required" : false,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int32"
+          }
+        }, {
+          "in" : "query",
+          "name" : "status",
+          "required" : false,
+          "schema" : {
+            "type" : "string",
+            "default" : "ACTIVE"
+          }
+        }, {
+          "in" : "query",
+          "name" : "q",
+          "required" : false,
+          "schema" : {
+            "type" : "string"
+          }
+        }, {
+          "in" : "query",
+          "name" : "sort",
+          "required" : false,
+          "schema" : {
+            "type" : "string",
+            "default" : "created"
+          }
+        }, {
+          "in" : "query",
+          "name" : "page",
+          "required" : false,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int32",
+            "default" : 0
+          }
+        }, {
+          "in" : "query",
+          "name" : "size",
+          "required" : false,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int32",
+            "default" : 20
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/LibraryPage"
+                }
+              }
             },
-            "topicsCreated" : {
-              "type" : "integer",
-              "format" : "int32"
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "question-controller" ]
+      },
+      "post" : {
+        "operationId" : "create_1",
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/QuestionInput"
+              }
             }
           },
-          "required" : [ "created", "drafts", "filled", "problems", "skippedDuplicates", "topicsCreated" ]
+          "required" : true
         },
-        "LibraryItem" : {
-          "type" : "object",
-          "properties" : {
-            "archived" : {
-              "type" : "boolean"
+        "responses" : {
+          "201" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/QuestionView"
+                }
+              }
             },
-            "createdAt" : {
-              "type" : "string",
-              "format" : "date-time"
+            "description" : "Created"
+          }
+        },
+        "tags" : [ "question-controller" ]
+      }
+    },
+    "/v1/questions/export" : {
+      "get" : {
+        "operationId" : "export",
+        "parameters" : [ {
+          "in" : "query",
+          "name" : "status",
+          "required" : false,
+          "schema" : {
+            "type" : "string",
+            "default" : "DRAFT"
+          }
+        }, {
+          "in" : "query",
+          "name" : "topicId",
+          "required" : false,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ExportFile"
+                }
+              }
             },
-            "difficulty" : {
-              "type" : "integer",
-              "format" : "int32"
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "export-controller" ]
+      }
+    },
+    "/v1/questions/{id}" : {
+      "get" : {
+        "operationId" : "get",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "id",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/QuestionView"
+                }
+              }
             },
-            "flagNote" : {
-              "type" : [ "string", "null" ]
-            },
-            "flagged" : {
-              "type" : "boolean"
-            },
-            "id" : {
-              "type" : "string",
-              "format" : "uuid"
-            },
-            "primaryTopic" : {
-              "$ref" : "#/components/schemas/TopicRef"
-            },
-            "promptMd" : {
-              "type" : "string"
-            },
-            "type" : {
-              "type" : "string",
-              "enum" : [ "FLASHCARD", "SINGLE_CHOICE", "MULTIPLE_CHOICE", "OPEN_TEXT" ]
-            },
-            "updatedAt" : {
-              "type" : "string",
-              "format" : "date-time"
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "question-controller" ]
+      },
+      "put" : {
+        "operationId" : "update",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "id",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/QuestionInput"
+              }
             }
           },
-          "required" : [ "archived", "createdAt", "difficulty", "flagNote", "flagged", "id", "primaryTopic", "promptMd", "type", "updatedAt" ]
+          "required" : true
         },
-        "LibraryPage" : {
-          "type" : "object",
-          "properties" : {
-            "hasNext" : {
-              "type" : "boolean"
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/QuestionView"
+                }
+              }
             },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "question-controller" ]
+      }
+    },
+    "/v1/questions/{id}/archive" : {
+      "post" : {
+        "operationId" : "archive",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "id",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/VersionInput"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/QuestionView"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "question-controller" ]
+      }
+    },
+    "/v1/questions/{id}/flag" : {
+      "post" : {
+        "operationId" : "flag",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "id",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/FlagInput"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/QuestionView"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "question-controller" ]
+      }
+    },
+    "/v1/questions/{id}/review" : {
+      "get" : {
+        "operationId" : "getQuestionReview",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "id",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/QuestionReview"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "review-controller" ]
+      },
+      "put" : {
+        "operationId" : "saveQuestionReview",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "id",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/ReviewControls"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/QuestionReview"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "review-controller" ]
+      }
+    },
+    "/v1/questions/{id}/unarchive" : {
+      "post" : {
+        "operationId" : "unarchive",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "id",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/VersionInput"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/QuestionView"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "question-controller" ]
+      }
+    },
+    "/v1/questions/{id}/unflag" : {
+      "post" : {
+        "operationId" : "unflag",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "id",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/VersionInput"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/QuestionView"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "question-controller" ]
+      }
+    },
+    "/v1/review/today" : {
+      "get" : {
+        "operationId" : "getReviewToday",
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ReviewToday"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "review-controller" ]
+      }
+    },
+    "/v1/study/sessions" : {
+      "post" : {
+        "operationId" : "startSession",
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/StartSession"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/SessionView"
+                }
+              }
+            },
+            "description" : "OK"
+          },
+          "201" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/SessionView"
+                }
+              }
+            },
+            "description" : "Created"
+          }
+        },
+        "tags" : [ "study-controller" ]
+      }
+    },
+    "/v1/study/sessions/{id}" : {
+      "get" : {
+        "operationId" : "getSession",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "id",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/SessionView"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "study-controller" ]
+      }
+    },
+    "/v1/study/sessions/{id}/answers" : {
+      "post" : {
+        "operationId" : "answerQuestion",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "id",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/AnswerInput"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/AnswerResult"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "study-controller" ]
+      }
+    },
+    "/v1/study/sessions/{id}/finish" : {
+      "post" : {
+        "operationId" : "finishSession",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "id",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/FinishResult"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "study-controller" ]
+      }
+    },
+    "/v1/topics" : {
+      "get" : {
+        "operationId" : "list",
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "type" : "array",
+                  "items" : {
+                    "$ref" : "#/components/schemas/TopicView"
+                  }
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "topic-controller" ]
+      },
+      "post" : {
+        "operationId" : "create",
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/CreateTopic"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "201" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/TopicView"
+                }
+              }
+            },
+            "description" : "Created"
+          }
+        },
+        "tags" : [ "topic-controller" ]
+      }
+    },
+    "/v1/topics/starter" : {
+      "post" : {
+        "operationId" : "addStarterTopics",
+        "responses" : {
+          "201" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "type" : "array",
+                  "items" : {
+                    "$ref" : "#/components/schemas/TopicView"
+                  }
+                }
+              }
+            },
+            "description" : "Created"
+          }
+        },
+        "tags" : [ "topic-controller" ]
+      }
+    },
+    "/v1/topics/{id}" : {
+      "delete" : {
+        "operationId" : "delete",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "id",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        } ],
+        "responses" : {
+          "204" : {
+            "description" : "No Content"
+          }
+        },
+        "tags" : [ "topic-controller" ]
+      }
+    },
+    "/v1/topics/{id}/name" : {
+      "put" : {
+        "operationId" : "rename",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "id",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/RenameTopic"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/TopicView"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "topic-controller" ]
+      }
+    },
+    "/v1/topics/{id}/parent" : {
+      "put" : {
+        "operationId" : "move",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "id",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/MoveTopic"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/TopicView"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "topic-controller" ]
+      }
+    }
+  },
+  "components" : {
+    "schemas" : {
+      "AnswerInput" : {
+        "type" : "object",
+        "properties" : {
+          "grade" : {
+            "type" : [ "string", "null" ]
+          },
+          "questionId" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "selectedOptionIds" : {
+            "type" : "array",
             "items" : {
-              "type" : "array",
-              "items" : {
-                "$ref" : "#/components/schemas/LibraryItem"
-              }
-            },
-            "page" : {
-              "type" : "integer",
-              "format" : "int32"
-            },
-            "size" : {
-              "type" : "integer",
-              "format" : "int32"
-            },
-            "totalElements" : {
-              "type" : "integer",
-              "format" : "int64"
-            }
-          },
-          "required" : [ "hasNext", "items", "page", "size", "totalElements" ]
-        },
-        "MeResponse" : {
-          "type" : "object",
-          "properties" : {
-            "email" : {
-              "type" : "string"
-            },
-            "name" : {
-              "type" : "string"
-            },
-            "timeZone" : {
-              "type" : "string"
-            }
-          },
-          "required" : [ "email", "name", "timeZone" ]
-        },
-        "MissedQuestion" : {
-          "type" : "object",
-          "properties" : {
-            "id" : {
               "type" : "string",
               "format" : "uuid"
-            },
-            "promptMd" : {
-              "type" : "string"
-            }
-          },
-          "required" : [ "id", "promptMd" ]
-        },
-        "MoveTopic" : {
-          "type" : "object",
-          "properties" : {
-            "parentId" : {
-              "type" : [ "string", "null" ],
-              "format" : "uuid"
-            }
-          },
-          "required" : [ "parentId" ]
-        },
-        "OptionInput" : {
-          "type" : "object",
-          "properties" : {
-            "correct" : {
-              "type" : "boolean"
-            },
-            "textMd" : {
-              "type" : "string"
             }
           }
-        },
-        "OptionItem" : {
-          "type" : "object",
-          "properties" : {
-            "correct" : {
-              "type" : "boolean"
-            },
-            "id" : {
+        }
+      },
+      "AnswerResult" : {
+        "type" : "object",
+        "properties" : {
+          "answerMd" : {
+            "type" : [ "string", "null" ]
+          },
+          "correctOptionIds" : {
+            "type" : "array",
+            "items" : {
               "type" : "string",
               "format" : "uuid"
-            },
-            "textMd" : {
-              "type" : "string"
             }
           },
-          "required" : [ "correct", "id", "textMd" ]
-        },
-        "QuestionCard" : {
-          "type" : "object",
-          "properties" : {
-            "answerMd" : {
-              "type" : [ "string", "null" ]
-            },
-            "explanationMd" : {
-              "type" : [ "string", "null" ]
-            },
-            "id" : {
-              "type" : "string",
-              "format" : "uuid"
-            },
-            "options" : {
-              "type" : "array",
-              "items" : {
-                "$ref" : "#/components/schemas/CardOption"
-              }
-            },
-            "promptMd" : {
-              "type" : "string"
-            },
-            "type" : {
-              "type" : "string",
-              "enum" : [ "FLASHCARD", "SINGLE_CHOICE", "MULTIPLE_CHOICE", "OPEN_TEXT" ]
-            }
+          "explanationMd" : {
+            "type" : [ "string", "null" ]
           },
-          "required" : [ "answerMd", "explanationMd", "id", "options", "promptMd", "type" ]
-        },
-        "QuestionInput" : {
-          "type" : "object",
-          "properties" : {
-            "answerMd" : {
-              "type" : [ "string", "null" ]
-            },
-            "difficulty" : {
-              "type" : "integer",
-              "format" : "int32"
-            },
-            "explanationMd" : {
-              "type" : [ "string", "null" ]
-            },
-            "options" : {
-              "type" : "array",
-              "items" : {
-                "$ref" : "#/components/schemas/OptionInput"
-              }
-            },
-            "primaryTopicId" : {
-              "type" : "string",
-              "format" : "uuid"
-            },
-            "promptMd" : {
-              "type" : "string"
-            },
-            "sourceUrl" : {
-              "type" : [ "string", "null" ]
-            },
-            "topicIds" : {
-              "type" : "array",
-              "items" : {
-                "type" : "string",
-                "format" : "uuid"
-              }
-            },
-            "type" : {
-              "type" : "string",
-              "enum" : [ "FLASHCARD", "SINGLE_CHOICE", "MULTIPLE_CHOICE", "OPEN_TEXT" ]
-            },
-            "version" : {
-              "type" : "integer",
-              "format" : "int64"
-            }
+          "outcome" : {
+            "type" : "string"
+          },
+          "session" : {
+            "$ref" : "#/components/schemas/SessionView"
           }
         },
-        "QuestionReview" : {
-          "type" : "object",
-          "properties" : {
-            "dueAt" : {
-              "type" : [ "string", "null" ],
-              "format" : "date-time"
-            },
-            "enrolled" : {
-              "type" : "boolean"
-            },
-            "isNew" : {
-              "type" : "boolean"
-            },
-            "learnNext" : {
-              "type" : "boolean"
-            }
+        "required" : [ "answerMd", "correctOptionIds", "explanationMd", "outcome", "session" ]
+      },
+      "CardOption" : {
+        "type" : "object",
+        "properties" : {
+          "id" : {
+            "type" : "string",
+            "format" : "uuid"
           },
-          "required" : [ "dueAt", "enrolled", "isNew", "learnNext" ]
-        },
-        "QuestionView" : {
-          "type" : "object",
-          "properties" : {
-            "answerMd" : {
-              "type" : [ "string", "null" ]
-            },
-            "archivedAt" : {
-              "type" : [ "string", "null" ],
-              "format" : "date-time"
-            },
-            "createdAt" : {
-              "type" : "string",
-              "format" : "date-time"
-            },
-            "difficulty" : {
-              "type" : "integer",
-              "format" : "int32"
-            },
-            "explanationMd" : {
-              "type" : [ "string", "null" ]
-            },
-            "flagNote" : {
-              "type" : [ "string", "null" ]
-            },
-            "flaggedAt" : {
-              "type" : [ "string", "null" ],
-              "format" : "date-time"
-            },
-            "id" : {
-              "type" : "string",
-              "format" : "uuid"
-            },
-            "options" : {
-              "type" : "array",
-              "items" : {
-                "$ref" : "#/components/schemas/OptionItem"
-              }
-            },
-            "promptMd" : {
-              "type" : "string"
-            },
-            "sourceUrl" : {
-              "type" : [ "string", "null" ]
-            },
-            "status" : {
-              "type" : "string",
-              "enum" : [ "DRAFT", "ACTIVE" ]
-            },
-            "topics" : {
-              "type" : "array",
-              "items" : {
-                "$ref" : "#/components/schemas/TopicItem"
-              }
-            },
-            "type" : {
-              "type" : "string",
-              "enum" : [ "FLASHCARD", "SINGLE_CHOICE", "MULTIPLE_CHOICE", "OPEN_TEXT" ]
-            },
-            "updatedAt" : {
-              "type" : "string",
-              "format" : "date-time"
-            },
-            "version" : {
-              "type" : "integer",
-              "format" : "int64"
-            }
-          },
-          "required" : [ "answerMd", "archivedAt", "createdAt", "difficulty", "explanationMd", "flagNote", "flaggedAt", "id", "options", "promptMd", "sourceUrl", "status", "topics", "type", "updatedAt", "version" ]
-        },
-        "RenameTopic" : {
-          "type" : "object",
-          "properties" : {
-            "name" : {
-              "type" : "string"
-            }
+          "textMd" : {
+            "type" : "string"
           }
         },
-        "ReviewControls" : {
-          "type" : "object",
-          "properties" : {
-            "enrolled" : {
-              "type" : "boolean"
-            },
-            "learnNext" : {
-              "type" : "boolean"
+        "required" : [ "id", "textMd" ]
+      },
+      "CreateTopic" : {
+        "type" : "object",
+        "properties" : {
+          "name" : {
+            "type" : "string"
+          },
+          "parentId" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        }
+      },
+      "ExportFile" : {
+        "type" : "object",
+        "properties" : {
+          "questions" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/ExportItem"
             }
+          },
+          "remaining" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "topic" : {
+            "type" : [ "string", "null" ]
           }
         },
-        "ReviewToday" : {
-          "type" : "object",
-          "properties" : {
-            "doneToday" : {
-              "type" : "integer",
-              "format" : "int32"
-            },
-            "due" : {
-              "type" : "integer",
-              "format" : "int32"
-            },
-            "moreDue" : {
-              "type" : "integer",
-              "format" : "int32"
-            },
-            "moreNew" : {
-              "type" : "integer",
-              "format" : "int32"
-            },
-            "newToday" : {
-              "type" : "integer",
-              "format" : "int32"
-            },
-            "newWaiting" : {
-              "type" : "integer",
-              "format" : "int32"
-            },
-            "nextDueAt" : {
-              "type" : [ "string", "null" ],
-              "format" : "date-time"
-            },
-            "sessionId" : {
-              "type" : [ "string", "null" ],
-              "format" : "uuid"
+        "required" : [ "questions", "remaining", "topic" ]
+      },
+      "ExportItem" : {
+        "type" : "object",
+        "properties" : {
+          "answer" : {
+            "type" : [ "string", "null" ]
+          },
+          "difficulty" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "explanation" : {
+            "type" : [ "string", "null" ]
+          },
+          "id" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "options" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/ExportOption"
             }
           },
-          "required" : [ "doneToday", "due", "moreDue", "moreNew", "newToday", "newWaiting", "nextDueAt", "sessionId" ]
-        },
-        "SessionView" : {
-          "type" : "object",
-          "properties" : {
-            "answered" : {
-              "type" : "integer",
-              "format" : "int32"
-            },
-            "correct" : {
-              "type" : "integer",
-              "format" : "int32"
-            },
-            "current" : {
-              "anyOf" : [ {
-                "$ref" : "#/components/schemas/QuestionCard"
-              }, {
-                "type" : "null"
-              } ]
-            },
-            "finishedAt" : {
-              "type" : [ "string", "null" ],
-              "format" : "date-time"
-            },
-            "id" : {
-              "type" : "string",
-              "format" : "uuid"
-            },
-            "kind" : {
+          "prompt" : {
+            "type" : "string"
+          },
+          "sourceUrl" : {
+            "type" : [ "string", "null" ]
+          },
+          "topics" : {
+            "type" : "array",
+            "items" : {
               "type" : "string"
-            },
-            "total" : {
-              "type" : "integer",
-              "format" : "int32"
             }
           },
-          "required" : [ "answered", "correct", "current", "finishedAt", "id", "kind", "total" ]
-        },
-        "Settings" : {
-          "type" : "object",
-          "properties" : {
-            "newPerDay" : {
-              "type" : "integer",
-              "format" : "int32"
-            },
-            "reviewsPerDay" : {
-              "type" : "integer",
-              "format" : "int32"
-            }
-          },
-          "required" : [ "newPerDay", "reviewsPerDay" ]
-        },
-        "SettingsInput" : {
-          "type" : "object",
-          "properties" : {
-            "newPerDay" : {
-              "type" : "integer",
-              "format" : "int32"
-            },
-            "reviewsPerDay" : {
-              "type" : "integer",
-              "format" : "int32"
-            }
+          "type" : {
+            "type" : "string",
+            "enum" : [ "FLASHCARD", "SINGLE_CHOICE", "MULTIPLE_CHOICE", "OPEN_TEXT" ]
           }
         },
-        "StartSession" : {
-          "type" : "object",
-          "properties" : {
-            "count" : {
-              "type" : "integer",
-              "format" : "int32"
-            },
-            "extra" : {
-              "type" : [ "string", "null" ],
-              "enum" : [ "NONE", "KEEP_GOING", "LEARN_MORE" ]
-            },
-            "kind" : {
-              "type" : [ "string", "null" ]
-            },
-            "mode" : {
-              "type" : [ "string", "null" ]
-            },
-            "questionIds" : {
-              "type" : "array",
-              "items" : {
-                "type" : "string",
-                "format" : "uuid"
-              }
-            },
-            "shuffle" : {
-              "type" : "boolean"
-            },
-            "topicIds" : {
-              "type" : "array",
-              "items" : {
-                "type" : "string",
-                "format" : "uuid"
-              }
-            }
+        "required" : [ "answer", "difficulty", "explanation", "id", "options", "prompt", "sourceUrl", "topics", "type" ]
+      },
+      "ExportOption" : {
+        "type" : "object",
+        "properties" : {
+          "correct" : {
+            "type" : "boolean"
+          },
+          "text" : {
+            "type" : "string"
           }
         },
-        "TopicItem" : {
-          "type" : "object",
-          "properties" : {
-            "id" : {
-              "type" : "string",
-              "format" : "uuid"
-            },
-            "name" : {
-              "type" : "string"
-            },
-            "path" : {
-              "type" : "string"
-            },
-            "primary" : {
-              "type" : "boolean"
+        "required" : [ "correct", "text" ]
+      },
+      "FinishResult" : {
+        "type" : "object",
+        "properties" : {
+          "answered" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "correct" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "missed" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/MissedQuestion"
             }
           },
-          "required" : [ "id", "name", "path", "primary" ]
-        },
-        "TopicRef" : {
-          "type" : "object",
-          "properties" : {
-            "id" : {
+          "missedQuestionIds" : {
+            "type" : "array",
+            "items" : {
               "type" : "string",
               "format" : "uuid"
-            },
-            "name" : {
-              "type" : "string"
-            },
-            "path" : {
+            }
+          },
+          "partial" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "total" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "wrong" : {
+            "type" : "integer",
+            "format" : "int32"
+          }
+        },
+        "required" : [ "answered", "correct", "missed", "missedQuestionIds", "partial", "total", "wrong" ]
+      },
+      "FlagInput" : {
+        "type" : "object",
+        "properties" : {
+          "note" : {
+            "type" : "string"
+          },
+          "version" : {
+            "type" : "integer",
+            "format" : "int64"
+          }
+        }
+      },
+      "ImportInput" : {
+        "type" : "object",
+        "properties" : {
+          "questions" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/ImportItem"
+            }
+          },
+          "topic" : {
+            "type" : [ "string", "null" ]
+          }
+        }
+      },
+      "ImportItem" : {
+        "type" : "object",
+        "properties" : {
+          "answer" : {
+            "type" : [ "string", "null" ]
+          },
+          "difficulty" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "explanation" : {
+            "type" : [ "string", "null" ]
+          },
+          "id" : {
+            "type" : [ "string", "null" ]
+          },
+          "options" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/ImportOption"
+            }
+          },
+          "prompt" : {
+            "type" : [ "string", "null" ]
+          },
+          "sourceUrl" : {
+            "type" : [ "string", "null" ]
+          },
+          "topics" : {
+            "type" : "array",
+            "items" : {
               "type" : "string"
             }
           },
-          "required" : [ "id", "name", "path" ]
+          "type" : {
+            "type" : [ "string", "null" ]
+          }
+        }
+      },
+      "ImportOption" : {
+        "type" : "object",
+        "properties" : {
+          "correct" : {
+            "type" : "boolean"
+          },
+          "text" : {
+            "type" : "string"
+          }
+        }
+      },
+      "ImportProblem" : {
+        "type" : "object",
+        "properties" : {
+          "index" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "reason" : {
+            "type" : "string"
+          }
         },
-        "TopicView" : {
-          "type" : "object",
-          "properties" : {
-            "id" : {
-              "type" : "string",
-              "format" : "uuid"
-            },
-            "name" : {
-              "type" : "string"
-            },
-            "parentId" : {
-              "type" : [ "string", "null" ],
-              "format" : "uuid"
-            },
-            "questionCount" : {
-              "type" : "integer",
-              "format" : "int64"
+        "required" : [ "index", "reason" ]
+      },
+      "ImportReport" : {
+        "type" : "object",
+        "properties" : {
+          "created" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "drafts" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "filled" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "problems" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/ImportProblem"
             }
           },
-          "required" : [ "id", "name", "parentId", "questionCount" ]
+          "skippedDuplicates" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "topicsCreated" : {
+            "type" : "integer",
+            "format" : "int32"
+          }
         },
-        "VersionInput" : {
-          "type" : "object",
-          "properties" : {
-            "version" : {
-              "type" : "integer",
-              "format" : "int64"
+        "required" : [ "created", "drafts", "filled", "problems", "skippedDuplicates", "topicsCreated" ]
+      },
+      "LibraryItem" : {
+        "type" : "object",
+        "properties" : {
+          "archived" : {
+            "type" : "boolean"
+          },
+          "createdAt" : {
+            "type" : "string",
+            "format" : "date-time"
+          },
+          "difficulty" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "flagNote" : {
+            "type" : [ "string", "null" ]
+          },
+          "flagged" : {
+            "type" : "boolean"
+          },
+          "id" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "primaryTopic" : {
+            "$ref" : "#/components/schemas/TopicRef"
+          },
+          "promptMd" : {
+            "type" : "string"
+          },
+          "type" : {
+            "type" : "string",
+            "enum" : [ "FLASHCARD", "SINGLE_CHOICE", "MULTIPLE_CHOICE", "OPEN_TEXT" ]
+          },
+          "updatedAt" : {
+            "type" : "string",
+            "format" : "date-time"
+          }
+        },
+        "required" : [ "archived", "createdAt", "difficulty", "flagNote", "flagged", "id", "primaryTopic", "promptMd", "type", "updatedAt" ]
+      },
+      "LibraryPage" : {
+        "type" : "object",
+        "properties" : {
+          "hasNext" : {
+            "type" : "boolean"
+          },
+          "items" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/LibraryItem"
             }
+          },
+          "page" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "size" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "totalElements" : {
+            "type" : "integer",
+            "format" : "int64"
+          }
+        },
+        "required" : [ "hasNext", "items", "page", "size", "totalElements" ]
+      },
+      "MeResponse" : {
+        "type" : "object",
+        "properties" : {
+          "email" : {
+            "type" : "string"
+          },
+          "name" : {
+            "type" : "string"
+          },
+          "timeZone" : {
+            "type" : "string"
+          }
+        },
+        "required" : [ "email", "name", "timeZone" ]
+      },
+      "MissedQuestion" : {
+        "type" : "object",
+        "properties" : {
+          "id" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "promptMd" : {
+            "type" : "string"
+          }
+        },
+        "required" : [ "id", "promptMd" ]
+      },
+      "MoveTopic" : {
+        "type" : "object",
+        "properties" : {
+          "parentId" : {
+            "type" : [ "string", "null" ],
+            "format" : "uuid"
+          }
+        },
+        "required" : [ "parentId" ]
+      },
+      "OptionInput" : {
+        "type" : "object",
+        "properties" : {
+          "correct" : {
+            "type" : "boolean"
+          },
+          "textMd" : {
+            "type" : "string"
+          }
+        }
+      },
+      "OptionItem" : {
+        "type" : "object",
+        "properties" : {
+          "correct" : {
+            "type" : "boolean"
+          },
+          "id" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "textMd" : {
+            "type" : "string"
+          }
+        },
+        "required" : [ "correct", "id", "textMd" ]
+      },
+      "QuestionCard" : {
+        "type" : "object",
+        "properties" : {
+          "answerMd" : {
+            "type" : [ "string", "null" ]
+          },
+          "explanationMd" : {
+            "type" : [ "string", "null" ]
+          },
+          "id" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "options" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/CardOption"
+            }
+          },
+          "promptMd" : {
+            "type" : "string"
+          },
+          "type" : {
+            "type" : "string",
+            "enum" : [ "FLASHCARD", "SINGLE_CHOICE", "MULTIPLE_CHOICE", "OPEN_TEXT" ]
+          }
+        },
+        "required" : [ "answerMd", "explanationMd", "id", "options", "promptMd", "type" ]
+      },
+      "QuestionInput" : {
+        "type" : "object",
+        "properties" : {
+          "answerMd" : {
+            "type" : [ "string", "null" ]
+          },
+          "difficulty" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "explanationMd" : {
+            "type" : [ "string", "null" ]
+          },
+          "options" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/OptionInput"
+            }
+          },
+          "primaryTopicId" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "promptMd" : {
+            "type" : "string"
+          },
+          "sourceUrl" : {
+            "type" : [ "string", "null" ]
+          },
+          "topicIds" : {
+            "type" : "array",
+            "items" : {
+              "type" : "string",
+              "format" : "uuid"
+            }
+          },
+          "type" : {
+            "type" : "string",
+            "enum" : [ "FLASHCARD", "SINGLE_CHOICE", "MULTIPLE_CHOICE", "OPEN_TEXT" ]
+          },
+          "version" : {
+            "type" : "integer",
+            "format" : "int64"
+          }
+        }
+      },
+      "QuestionReview" : {
+        "type" : "object",
+        "properties" : {
+          "dueAt" : {
+            "type" : [ "string", "null" ],
+            "format" : "date-time"
+          },
+          "enrolled" : {
+            "type" : "boolean"
+          },
+          "isNew" : {
+            "type" : "boolean"
+          },
+          "learnNext" : {
+            "type" : "boolean"
+          }
+        },
+        "required" : [ "dueAt", "enrolled", "isNew", "learnNext" ]
+      },
+      "QuestionView" : {
+        "type" : "object",
+        "properties" : {
+          "answerMd" : {
+            "type" : [ "string", "null" ]
+          },
+          "archivedAt" : {
+            "type" : [ "string", "null" ],
+            "format" : "date-time"
+          },
+          "createdAt" : {
+            "type" : "string",
+            "format" : "date-time"
+          },
+          "difficulty" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "explanationMd" : {
+            "type" : [ "string", "null" ]
+          },
+          "flagNote" : {
+            "type" : [ "string", "null" ]
+          },
+          "flaggedAt" : {
+            "type" : [ "string", "null" ],
+            "format" : "date-time"
+          },
+          "id" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "options" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/OptionItem"
+            }
+          },
+          "promptMd" : {
+            "type" : "string"
+          },
+          "sourceUrl" : {
+            "type" : [ "string", "null" ]
+          },
+          "status" : {
+            "type" : "string",
+            "enum" : [ "DRAFT", "ACTIVE" ]
+          },
+          "topics" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/TopicItem"
+            }
+          },
+          "type" : {
+            "type" : "string",
+            "enum" : [ "FLASHCARD", "SINGLE_CHOICE", "MULTIPLE_CHOICE", "OPEN_TEXT" ]
+          },
+          "updatedAt" : {
+            "type" : "string",
+            "format" : "date-time"
+          },
+          "version" : {
+            "type" : "integer",
+            "format" : "int64"
+          }
+        },
+        "required" : [ "answerMd", "archivedAt", "createdAt", "difficulty", "explanationMd", "flagNote", "flaggedAt", "id", "options", "promptMd", "sourceUrl", "status", "topics", "type", "updatedAt", "version" ]
+      },
+      "RenameTopic" : {
+        "type" : "object",
+        "properties" : {
+          "name" : {
+            "type" : "string"
+          }
+        }
+      },
+      "ReviewControls" : {
+        "type" : "object",
+        "properties" : {
+          "enrolled" : {
+            "type" : "boolean"
+          },
+          "learnNext" : {
+            "type" : "boolean"
+          }
+        }
+      },
+      "ReviewToday" : {
+        "type" : "object",
+        "properties" : {
+          "doneToday" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "due" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "moreDue" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "moreNew" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "newToday" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "newWaiting" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "nextDueAt" : {
+            "type" : [ "string", "null" ],
+            "format" : "date-time"
+          },
+          "sessionId" : {
+            "type" : [ "string", "null" ],
+            "format" : "uuid"
+          }
+        },
+        "required" : [ "doneToday", "due", "moreDue", "moreNew", "newToday", "newWaiting", "nextDueAt", "sessionId" ]
+      },
+      "SessionView" : {
+        "type" : "object",
+        "properties" : {
+          "answered" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "correct" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "current" : {
+            "anyOf" : [ {
+              "$ref" : "#/components/schemas/QuestionCard"
+            }, {
+              "type" : "null"
+            } ]
+          },
+          "finishedAt" : {
+            "type" : [ "string", "null" ],
+            "format" : "date-time"
+          },
+          "id" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "kind" : {
+            "type" : "string"
+          },
+          "total" : {
+            "type" : "integer",
+            "format" : "int32"
+          }
+        },
+        "required" : [ "answered", "correct", "current", "finishedAt", "id", "kind", "total" ]
+      },
+      "Settings" : {
+        "type" : "object",
+        "properties" : {
+          "newPerDay" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "reviewsPerDay" : {
+            "type" : "integer",
+            "format" : "int32"
+          }
+        },
+        "required" : [ "newPerDay", "reviewsPerDay" ]
+      },
+      "SettingsInput" : {
+        "type" : "object",
+        "properties" : {
+          "newPerDay" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "reviewsPerDay" : {
+            "type" : "integer",
+            "format" : "int32"
+          }
+        }
+      },
+      "StartSession" : {
+        "type" : "object",
+        "properties" : {
+          "count" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "extra" : {
+            "type" : [ "string", "null" ],
+            "enum" : [ "NONE", "KEEP_GOING", "LEARN_MORE" ]
+          },
+          "kind" : {
+            "type" : [ "string", "null" ]
+          },
+          "mode" : {
+            "type" : [ "string", "null" ]
+          },
+          "questionIds" : {
+            "type" : "array",
+            "items" : {
+              "type" : "string",
+              "format" : "uuid"
+            }
+          },
+          "shuffle" : {
+            "type" : "boolean"
+          },
+          "topicIds" : {
+            "type" : "array",
+            "items" : {
+              "type" : "string",
+              "format" : "uuid"
+            }
+          }
+        }
+      },
+      "TopicItem" : {
+        "type" : "object",
+        "properties" : {
+          "id" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "name" : {
+            "type" : "string"
+          },
+          "path" : {
+            "type" : "string"
+          },
+          "primary" : {
+            "type" : "boolean"
+          }
+        },
+        "required" : [ "id", "name", "path", "primary" ]
+      },
+      "TopicRef" : {
+        "type" : "object",
+        "properties" : {
+          "id" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "name" : {
+            "type" : "string"
+          },
+          "path" : {
+            "type" : "string"
+          }
+        },
+        "required" : [ "id", "name", "path" ]
+      },
+      "TopicView" : {
+        "type" : "object",
+        "properties" : {
+          "id" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "name" : {
+            "type" : "string"
+          },
+          "parentId" : {
+            "type" : [ "string", "null" ],
+            "format" : "uuid"
+          },
+          "questionCount" : {
+            "type" : "integer",
+            "format" : "int64"
+          }
+        },
+        "required" : [ "id", "name", "parentId", "questionCount" ]
+      },
+      "VersionInput" : {
+        "type" : "object",
+        "properties" : {
+          "version" : {
+            "type" : "integer",
+            "format" : "int64"
           }
         }
       }
     }
   }
-  
+}
