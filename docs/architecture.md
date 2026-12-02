@@ -115,7 +115,7 @@ Each module is a top-level package. Its root package holds the public API (servi
 - **Architecture:** Spring Modulith `verify()`.
 - **Integration:** Testcontainers Postgres for repositories, migrations and recursive topic queries.
 - **Web:** controller slice tests including security rules.
-- **Frontend:** Vitest + Testing Library; Playwright end-to-end from M4.
+- **Frontend:** Vitest + Testing Library. Playwright end-to-end tests are parked (Luca, 2026-12-02; M4 spec).
 
 ## 11. Cost
 
