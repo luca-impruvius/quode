@@ -147,7 +147,12 @@ describe('Import', () => {
     await user.upload(await screen.findByLabelText(m.file), file);
     await waitFor(() => expect(screen.getByLabelText(m.text)).toHaveValue('{"questions":[]}'));
     // The styled picker says which file was loaded.
-    expect(screen.getByText(m.loadedFile('questions.json'))).toBeInTheDocument();
+    expect(screen.getByLabelText(m.file)).toHaveAccessibleDescription(
+      m.loadedFile('questions.json'),
+    );
+    // Edited text is no longer the file's.
+    await user.type(screen.getByLabelText(m.text), ' ');
+    expect(screen.getByText(m.noFile)).toBeInTheDocument();
   });
 
   it('shows a styled file picker instead of the browser default', async () => {

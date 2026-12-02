@@ -66,6 +66,7 @@ export function LibraryPage() {
   const [text, setText] = useState(filters.q ?? '');
   const [shownQ, setShownQ] = useState(filters.q);
   const [open, setOpen] = useState<Open>(null);
+  const searchBox = useRef<HTMLInputElement>(null);
   // Desktop: the list and the selected question side by side (?selected= in the URL).
   const desktop = useDesktop();
   const selectedId = params.get('selected') ?? undefined;
@@ -120,6 +121,10 @@ export function LibraryPage() {
     filters.difficulty !== undefined ||
     filters.status !== 'active';
 
+  const allAnswered =
+    filters.status === 'needs_answer' && !filters.q && !filters.type && !filters.difficulty;
+  const nothingMatches = !allAnswered && filtered;
+
   const chip = (active: boolean) =>
     `flex min-h-11 shrink-0 items-center whitespace-nowrap gap-space-1 rounded-pill px-space-3 type-body-sm ${
       active
@@ -152,6 +157,7 @@ export function LibraryPage() {
           <span className="sr-only">{l.search}</span>
           <Search aria-hidden="true" size={18} strokeWidth={2} className="absolute left-space-3" />
           <input
+            ref={searchBox}
             type="search"
             value={text}
             onChange={(event) => setText(event.target.value)}
@@ -161,7 +167,7 @@ export function LibraryPage() {
         </label>
 
         {/* One row that scrolls sideways on a phone, past the gutter; py keeps focus rings unclipped. */}
-        <div className="-mx-space-4 flex flex-nowrap gap-space-2 overflow-x-auto px-space-4 py-1 [scrollbar-width:none] lg:mx-0 lg:px-0">
+        <div className="-mx-space-4 flex flex-nowrap gap-space-2 overflow-x-auto px-space-4 py-1.5 max-lg:[scrollbar-width:none] lg:-mx-1.5 lg:px-1.5">
           <button
             type="button"
             className={chip(filters.topicId !== undefined)}
@@ -235,19 +241,16 @@ export function LibraryPage() {
         {library.isSuccess && items.length === 0 && (
           <div className="flex flex-col items-start gap-space-3 py-space-5">
             <p className="text-ink-muted">
-              {filters.status === 'needs_answer' &&
-              !filters.q &&
-              !filters.type &&
-              !filters.difficulty
-                ? l.allAnswered
-                : filtered
-                  ? l.noMatches
-                  : l.noQuestions}
+              {allAnswered ? l.allAnswered : nothingMatches ? l.noMatches : l.noQuestions}
             </p>
-            {filtered && (
+            {nothingMatches && (
               <button
                 type="button"
-                onClick={() => setParams(new URLSearchParams(), { replace: true })}
+                onClick={() => {
+                  setParams(new URLSearchParams(), { replace: true });
+                  // The button goes away with the filters: focus goes to the search box.
+                  searchBox.current?.focus();
+                }}
                 className="min-h-11 rounded-md border-bold border-outline px-space-4 font-semibold"
               >
                 {l.clearFilters}

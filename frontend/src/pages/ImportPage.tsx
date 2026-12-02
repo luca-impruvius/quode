@@ -22,7 +22,14 @@ export function ImportPage() {
   const run = useImport();
   // The report that already got focus: a check report shown again after an undo must not steal it.
   const [focused, setFocused] = useState<ImportReport | null>(null);
-  const ids = { topic: useId(), text: useId(), file: useId(), fileLabel: useId(), hint: useId() };
+  const ids = {
+    topic: useId(),
+    text: useId(),
+    file: useId(),
+    fileLabel: useId(),
+    fileName: useId(),
+    hint: useId(),
+  };
   const [fileName, setFileName] = useState<string | null>(null);
 
   const busy = run.isPending;
@@ -51,6 +58,7 @@ export function ImportPage() {
           setChecked(dryRun ? sent : null);
           if (!dryRun) {
             setText('');
+            setFileName(null);
           }
         },
       },
@@ -70,6 +78,7 @@ export function ImportPage() {
       setFileName(file.name);
       setInputError(null);
     } catch {
+      setFileName(null);
       setInputError(m.fileError);
     }
   }
@@ -117,6 +126,8 @@ export function ImportPage() {
             readOnly={busy}
             onChange={(e) => {
               setText(e.target.value);
+              // The label names the file only while the text is the file's.
+              setFileName(null);
               setInputError(null);
             }}
             rows={10}
@@ -143,6 +154,7 @@ export function ImportPage() {
                 id={ids.file}
                 type="file"
                 aria-labelledby={ids.fileLabel}
+                aria-describedby={ids.fileName}
                 disabled={busy}
                 accept=".json,.md,.txt,application/json,text/plain,text/markdown"
                 onChange={(e) => void onFile(e)}
@@ -150,7 +162,7 @@ export function ImportPage() {
               />
               {m.chooseFile}
             </label>
-            <span className="truncate text-ink-muted type-body-sm">
+            <span id={ids.fileName} role="status" className="truncate text-ink-muted type-body-sm">
               {fileName === null ? m.noFile : m.loadedFile(fileName)}
             </span>
           </div>

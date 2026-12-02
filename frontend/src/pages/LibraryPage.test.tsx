@@ -189,6 +189,15 @@ describe('Library', () => {
     await userEvent.click(screen.getByRole('button', { name: l.clearFilters }));
     await waitFor(() => expect(router.state.location.search).toBe(''));
     expect(screen.getByRole('searchbox', { name: l.search })).toHaveValue('');
+    expect(screen.getByRole('searchbox', { name: l.search })).toHaveFocus();
+  });
+
+  it('offers no Clear when every question has its answer', async () => {
+    backend(() => ({ items: [], total: 0 }));
+    renderAt('/library?status=needs_answer');
+
+    expect(await screen.findByText(l.allAnswered)).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: l.clearFilters })).not.toBeInTheDocument();
   });
 
   it('keeps the filter chips on one scrollable row', async () => {
