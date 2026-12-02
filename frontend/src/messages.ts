@@ -347,5 +347,11 @@ export const messages = {
   errors: {
     reference: (ref: string) => `Something went wrong · ref ${ref}`,
     generic: 'Something went wrong. Please try again.',
+    offline: "You're offline. Reconnect to keep studying.",
+  },
+  update: {
+    available: 'New version available',
+    reload: 'Reload',
+    later: 'Later',
   },
 } as const;

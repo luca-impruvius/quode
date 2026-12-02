@@ -21,6 +21,14 @@ export class ApiError extends Error {
   }
 }
 
+/** The request never reached the server: the phone is offline or the network dropped. */
+export class NetworkError extends Error {
+  constructor(cause: unknown) {
+    super('Network request failed', { cause });
+    this.name = 'NetworkError';
+  }
+}
+
 interface ProblemDetail {
   detail?: string;
   title?: string;
@@ -109,7 +117,13 @@ async function request(method: string, path: string, options: RawOptions | undef
     headers['Content-Type'] = 'application/json';
     init.body = JSON.stringify(options.body);
   }
-  const response = await fetch(`/api${urlFor(path, options)}`, init);
+  let response: Response;
+  try {
+    response = await fetch(`/api${urlFor(path, options)}`, init);
+  } catch (cause) {
+    // fetch only rejects when no answer arrived; an HTTP error status still resolves.
+    throw new NetworkError(cause);
+  }
   if (!response.ok) {
     throw await toApiError(response);
   }

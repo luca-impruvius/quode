@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { ApiError, apiGet, apiSend, signOut, urlFor } from './client';
+import { ApiError, NetworkError, apiGet, apiSend, signOut, urlFor } from './client';
 
 afterEach(() => {
   document.cookie = 'XSRF-TOKEN=; expires=Thu, 01 Jan 1970 00:00:00 GMT';
@@ -55,6 +55,14 @@ describe('apiGet', () => {
     expect(error.status).toBe(502);
     expect(error.message).toBe('Bad Gateway');
     expect(error.reference).toBe('abcdef');
+  });
+});
+
+describe('a request that never reaches the server', () => {
+  it('becomes a NetworkError', async () => {
+    vi.spyOn(globalThis, 'fetch').mockRejectedValue(new TypeError('Failed to fetch'));
+
+    await expect(apiGet('/me')).rejects.toBeInstanceOf(NetworkError);
   });
 });
 
