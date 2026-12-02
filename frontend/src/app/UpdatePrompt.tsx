@@ -12,6 +12,9 @@ const m = messages.update;
  */
 export function UpdatePrompt() {
   const reloadRequested = useRef(false);
+  // Set once another window's Reload made the new version active: nothing waits any more, so this
+  // window's Reload just reloads the page.
+  const handedOver = useRef(false);
   const {
     needRefresh: [needRefresh, setNeedRefresh],
     updateServiceWorker,
@@ -20,6 +23,7 @@ export function UpdatePrompt() {
       if (reloadRequested.current) {
         window.location.reload();
       } else {
+        handedOver.current = true;
         setNeedRefresh(true);
       }
     },
@@ -28,7 +32,7 @@ export function UpdatePrompt() {
     onRegisteredSW(_url, registration) {
       document.addEventListener('visibilitychange', () => {
         if (document.visibilityState === 'visible') {
-          void registration?.update();
+          registration?.update().catch(() => {});
         }
       });
     },
@@ -51,6 +55,10 @@ export function UpdatePrompt() {
               type="button"
               className="min-h-11 rounded-pill border-bold border-outline bg-surface px-space-4 font-bold text-ink"
               onClick={() => {
+                if (handedOver.current) {
+                  window.location.reload();
+                  return;
+                }
                 reloadRequested.current = true;
                 void updateServiceWorker(true);
               }}

@@ -76,4 +76,17 @@ describe('UpdatePrompt', () => {
 
     expect(reload).toHaveBeenCalled();
   });
+
+  it('reloads directly when another window already switched to the new version', async () => {
+    const reload = vi.fn();
+    vi.spyOn(window, 'location', 'get').mockReturnValue({ ...window.location, reload });
+    sw.needRefresh = true;
+    render(<UpdatePrompt />);
+
+    sw.options.onNeedReload?.();
+    await userEvent.click(screen.getByRole('button', { name: messages.update.reload }));
+
+    expect(reload).toHaveBeenCalled();
+    expect(sw.updateServiceWorker).not.toHaveBeenCalled();
+  });
 });

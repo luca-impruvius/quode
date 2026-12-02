@@ -24,7 +24,9 @@ export class ApiError extends Error {
 /** The request never reached the server: the phone is offline or the network dropped. */
 export class NetworkError extends Error {
   constructor(cause: unknown) {
-    super('Network request failed', { cause });
+    super(`Network request failed: ${cause instanceof Error ? cause.message : String(cause)}`, {
+      cause,
+    });
     this.name = 'NetworkError';
   }
 }
