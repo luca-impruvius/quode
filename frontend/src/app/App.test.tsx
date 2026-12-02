@@ -1,6 +1,7 @@
 import { screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { describe, expect, it } from 'vitest';
+import { onlineManager } from '@tanstack/react-query';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import { messages } from '../messages';
 import { me, mockApi, renderAt, unauthorized } from '../test/renderApp';
 
@@ -139,5 +140,18 @@ describe('App shell', () => {
       'href',
       '/',
     );
+  });
+});
+
+describe('Offline', () => {
+  afterEach(() => onlineManager.setOnline(true));
+
+  it('says the phone is offline instead of waiting when the connection drops', async () => {
+    onlineManager.setOnline(false);
+    vi.spyOn(globalThis, 'fetch').mockRejectedValue(new TypeError('Failed to fetch'));
+
+    renderAt('/');
+
+    expect(await screen.findByRole('alert')).toHaveTextContent(messages.errors.offline);
   });
 });
