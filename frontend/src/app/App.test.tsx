@@ -131,6 +131,9 @@ describe('App shell', () => {
     expect(
       await screen.findByRole('heading', { name: messages.notFound.title }),
     ).toBeInTheDocument();
+    // Inside the app frame: one main landmark, the duck, and a real button back.
+    expect(screen.getAllByRole('main')).toHaveLength(1);
+    expect(screen.getByText(messages.notFound.body)).toBeInTheDocument();
     expect(screen.getByRole('link', { name: messages.notFound.backHome })).toHaveAttribute(
       'href',
       '/',

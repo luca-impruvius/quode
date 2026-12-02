@@ -114,6 +114,7 @@ export const messages = {
       `${n === 1 ? '1 question' : `${n} questions`} · ${topic} and sub-topics`,
     loadMore: 'Load more',
     noMatches: 'No questions match.',
+    clearFilters: 'Clear search and filters',
     noQuestions: 'No questions yet. Add your first with the + button.',
     archived: 'Archived',
     flagged: 'Flagged',
@@ -124,6 +125,7 @@ export const messages = {
     start: 'Start a quiz',
     topic: 'Topic',
     chooseTopic: 'Choose a topic',
+    chooseTopicFirst: 'Choose a topic to start.',
     count: 'How many',
     counts: { '10': '10', '20': '20', '50': '50', all: 'All' },
     mode: 'Which',
@@ -180,6 +182,9 @@ export const messages = {
     textHint:
       'Paste JSON, or text blocks: Q: … then A) B) … then Answer: B, with a blank line between questions.',
     file: 'Or choose a file (.json, .md, .txt)',
+    chooseFile: 'Choose file',
+    noFile: 'No file chosen',
+    loadedFile: (name: string) => `Loaded ${name}`,
     check: 'Check',
     checking: 'Checking…',
     import: 'Import',
@@ -336,6 +341,7 @@ export const messages = {
   loading: 'Loading…',
   notFound: {
     title: 'Page not found',
+    body: "This page doesn't exist, or it moved.",
     backHome: 'Back to Today',
   },
   errors: {

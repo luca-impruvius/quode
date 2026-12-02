@@ -23,7 +23,7 @@ export function QuizzesPage() {
   const [shuffle, setShuffle] = useState(true);
   const start = useStartQuiz();
   const navigate = useNavigate();
-  const ids = { topic: useId(), count: useId(), mode: useId(), shuffle: useId() };
+  const ids = { topic: useId(), count: useId(), mode: useId(), shuffle: useId(), why: useId() };
 
   function onStart() {
     if (chosenTopic === '' || start.isPending) {
@@ -106,11 +106,17 @@ export function QuizzesPage() {
             type="button"
             disabled={chosenTopic === ''}
             aria-disabled={start.isPending}
+            aria-describedby={chosenTopic === '' ? ids.why : undefined}
             onClick={onStart}
             className="min-h-12 rounded-md border-bold border-outline bg-accent font-semibold text-on-accent disabled:primary-disabled"
           >
             {start.isPending ? m.starting : m.start}
           </button>
+          {chosenTopic === '' && (
+            <p id={ids.why} className="-mt-space-2 text-ink-muted type-body-sm">
+              {m.chooseTopicFirst}
+            </p>
+          )}
           {start.isError && <ErrorNotice error={start.error} />}
         </div>
       )}

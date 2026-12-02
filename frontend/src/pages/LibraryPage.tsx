@@ -121,7 +121,7 @@ export function LibraryPage() {
     filters.status !== 'active';
 
   const chip = (active: boolean) =>
-    `flex min-h-11 items-center gap-space-1 rounded-pill px-space-3 type-body-sm ${
+    `flex min-h-11 shrink-0 items-center whitespace-nowrap gap-space-1 rounded-pill px-space-3 type-body-sm ${
       active
         ? 'border-bold border-outline bg-accent font-semibold text-on-accent'
         : 'border-2 border-line bg-surface'
@@ -160,7 +160,8 @@ export function LibraryPage() {
           />
         </label>
 
-        <div className="flex flex-wrap gap-space-2">
+        {/* One row that scrolls sideways on a phone, past the gutter; py keeps focus rings unclipped. */}
+        <div className="-mx-space-4 flex flex-nowrap gap-space-2 overflow-x-auto px-space-4 py-1 [scrollbar-width:none] lg:mx-0 lg:px-0">
           <button
             type="button"
             className={chip(filters.topicId !== undefined)}
@@ -232,13 +233,27 @@ export function LibraryPage() {
           </p>
         )}
         {library.isSuccess && items.length === 0 && (
-          <p className="py-space-5 text-ink-muted">
-            {filters.status === 'needs_answer' && !filters.q && !filters.type && !filters.difficulty
-              ? l.allAnswered
-              : filtered
-                ? l.noMatches
-                : l.noQuestions}
-          </p>
+          <div className="flex flex-col items-start gap-space-3 py-space-5">
+            <p className="text-ink-muted">
+              {filters.status === 'needs_answer' &&
+              !filters.q &&
+              !filters.type &&
+              !filters.difficulty
+                ? l.allAnswered
+                : filtered
+                  ? l.noMatches
+                  : l.noQuestions}
+            </p>
+            {filtered && (
+              <button
+                type="button"
+                onClick={() => setParams(new URLSearchParams(), { replace: true })}
+                className="min-h-11 rounded-md border-bold border-outline px-space-4 font-semibold"
+              >
+                {l.clearFilters}
+              </button>
+            )}
+          </div>
         )}
         {/* The quiz takes the topic only, so the link shows only when the list is that topic. */}
         {filters.topicId &&

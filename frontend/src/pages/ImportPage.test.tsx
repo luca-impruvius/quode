@@ -146,5 +146,17 @@ describe('Import', () => {
     const file = new File(['{"questions":[]}'], 'questions.json', { type: 'application/json' });
     await user.upload(await screen.findByLabelText(m.file), file);
     await waitFor(() => expect(screen.getByLabelText(m.text)).toHaveValue('{"questions":[]}'));
+    // The styled picker says which file was loaded.
+    expect(screen.getByText(m.loadedFile('questions.json'))).toBeInTheDocument();
+  });
+
+  it('shows a styled file picker instead of the browser default', async () => {
+    mockApi({ '/api/me': me() });
+    renderAt('/import');
+
+    const input = await screen.findByLabelText(m.file);
+    expect(input).toHaveClass('sr-only');
+    expect(screen.getByText(m.chooseFile)).toBeInTheDocument();
+    expect(screen.getByText(m.noFile)).toBeInTheDocument();
   });
 });
