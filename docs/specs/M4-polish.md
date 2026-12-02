@@ -2,7 +2,7 @@
 
 - Milestone: M4 (the last MVP milestone, Notion roadmap "M4 · Polish")
 - Status: Approved (Luca, 2026-12-02), trimmed to the PWA; the rest of the roadmap's M4 is parked
-- Issues: M4-01 (number added once created)
+- Issues: #104 (M4-01)
 - Design: no new screens; the update bar and offline message use existing design-system components (ADR-0035).
 
 ## Goal
