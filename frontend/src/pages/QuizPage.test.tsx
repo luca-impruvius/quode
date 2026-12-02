@@ -497,8 +497,11 @@ describe('Quizzes tab', () => {
 
     const start = await screen.findByRole('button', { name: q.start });
     expect(start).toBeDisabled();
+    // Says why it can't start yet, until a topic is chosen.
+    expect(start).toHaveAccessibleDescription(q.chooseTopicFirst);
     await screen.findByRole('option', { name: 'Languages › Java' });
     await user.selectOptions(screen.getByLabelText(q.topic), 'java');
+    expect(screen.queryByText(q.chooseTopicFirst)).not.toBeInTheDocument();
     await user.click(screen.getByRole('radio', { name: q.counts['10'] }));
     await user.click(screen.getByRole('radio', { name: q.modes.MISSED }));
     await user.click(screen.getByRole('checkbox', { name: q.shuffle }));

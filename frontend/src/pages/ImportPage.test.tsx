@@ -146,5 +146,54 @@ describe('Import', () => {
     const file = new File(['{"questions":[]}'], 'questions.json', { type: 'application/json' });
     await user.upload(await screen.findByLabelText(m.file), file);
     await waitFor(() => expect(screen.getByLabelText(m.text)).toHaveValue('{"questions":[]}'));
+    // The styled picker says which file was loaded.
+    expect(screen.getByLabelText(m.file)).toHaveAccessibleDescription(
+      m.loadedFile('questions.json'),
+    );
+    // Edited text is no longer the file's.
+    await user.type(screen.getByLabelText(m.text), ' ');
+    expect(screen.getByText(m.noFile)).toBeInTheDocument();
+  });
+
+  it('forgets the file name after importing it', async () => {
+    mockApi({
+      '/api/me': me(),
+      'POST /api/v1/imports?dryRun=true': report(),
+      'POST /api/v1/imports?dryRun=false': report({ problems: [] }),
+    });
+    const user = userEvent.setup();
+    renderAt('/import');
+
+    await user.upload(await screen.findByLabelText(m.file), new File([text], 'q.md'));
+    expect(await screen.findByText(m.loadedFile('q.md'))).toBeInTheDocument();
+    await user.click(screen.getByRole('button', { name: m.check }));
+    await screen.findByText(m.checkedTitle);
+    await user.click(screen.getByRole('button', { name: m.import }));
+    await waitFor(() => expect(screen.getByLabelText(m.text)).toHaveValue(''));
+    expect(screen.getByLabelText(m.file)).toHaveAccessibleDescription(m.noFile);
+  });
+
+  it('forgets the file name when a file cannot be read', async () => {
+    mockApi({ '/api/me': me() });
+    const user = userEvent.setup();
+    renderAt('/import');
+
+    await user.upload(await screen.findByLabelText(m.file), new File(['{}'], 'good.json'));
+    expect(await screen.findByText(m.loadedFile('good.json'))).toBeInTheDocument();
+    const broken = new File(['x'], 'broken.json');
+    broken.text = () => Promise.reject(new Error('unreadable'));
+    await user.upload(screen.getByLabelText(m.file), broken);
+    expect(await screen.findByText(m.fileError)).toBeInTheDocument();
+    expect(screen.getByLabelText(m.file)).toHaveAccessibleDescription(m.noFile);
+  });
+
+  it('shows a styled file picker instead of the browser default', async () => {
+    mockApi({ '/api/me': me() });
+    renderAt('/import');
+
+    const input = await screen.findByLabelText(m.file);
+    expect(input).toHaveClass('sr-only');
+    expect(screen.getByText(m.chooseFile)).toBeInTheDocument();
+    expect(screen.getByText(m.noFile)).toBeInTheDocument();
   });
 });

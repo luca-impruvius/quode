@@ -22,7 +22,15 @@ export function ImportPage() {
   const run = useImport();
   // The report that already got focus: a check report shown again after an undo must not steal it.
   const [focused, setFocused] = useState<ImportReport | null>(null);
-  const ids = { topic: useId(), text: useId(), file: useId(), hint: useId() };
+  const ids = {
+    topic: useId(),
+    text: useId(),
+    file: useId(),
+    fileLabel: useId(),
+    fileName: useId(),
+    hint: useId(),
+  };
+  const [fileName, setFileName] = useState<string | null>(null);
 
   const busy = run.isPending;
   const upToDate = checked !== null && checked.text === text && checked.topic === topic;
@@ -50,6 +58,7 @@ export function ImportPage() {
           setChecked(dryRun ? sent : null);
           if (!dryRun) {
             setText('');
+            setFileName(null);
           }
         },
       },
@@ -66,8 +75,10 @@ export function ImportPage() {
     }
     try {
       setText(await file.text());
+      setFileName(file.name);
       setInputError(null);
     } catch {
+      setFileName(null);
       setInputError(m.fileError);
     }
   }
@@ -115,6 +126,8 @@ export function ImportPage() {
             readOnly={busy}
             onChange={(e) => {
               setText(e.target.value);
+              // The label names the file only while the text is the file's.
+              setFileName(null);
               setInputError(null);
             }}
             rows={10}
@@ -130,16 +143,29 @@ export function ImportPage() {
         </div>
 
         <div className="flex flex-col gap-space-1">
-          <label htmlFor={ids.file} className="font-semibold">
+          <span id={ids.fileLabel} className="font-semibold">
             {m.file}
-          </label>
-          <input
-            id={ids.file}
-            type="file"
-            disabled={busy}
-            accept=".json,.md,.txt,application/json,text/plain,text/markdown"
-            onChange={(e) => void onFile(e)}
-          />
+          </span>
+          {/* The browser's own picker ("Choose File No file chosen") can't be styled: the input is
+              visually hidden inside a label drawn as a button, which opens it. */}
+          <div className="flex min-w-0 items-center gap-space-3">
+            <label className="flex min-h-11 shrink-0 cursor-pointer items-center rounded-md border-bold border-outline px-space-4 font-semibold has-disabled:cursor-not-allowed has-disabled:opacity-45 has-focus-visible:outline-3 has-focus-visible:outline-offset-2 has-focus-visible:outline-focus">
+              <input
+                id={ids.file}
+                type="file"
+                aria-labelledby={ids.fileLabel}
+                aria-describedby={ids.fileName}
+                disabled={busy}
+                accept=".json,.md,.txt,application/json,text/plain,text/markdown"
+                onChange={(e) => void onFile(e)}
+                className="sr-only"
+              />
+              {m.chooseFile}
+            </label>
+            <span id={ids.fileName} role="status" className="truncate text-ink-muted type-body-sm">
+              {fileName === null ? m.noFile : m.loadedFile(fileName)}
+            </span>
+          </div>
         </div>
 
         <div className="flex gap-space-3">

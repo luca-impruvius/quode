@@ -182,9 +182,30 @@ describe('Library', () => {
 
   it('says when nothing matches', async () => {
     backend(() => ({ items: [], total: 0 }));
-    renderAt('/library?q=zzz');
+    const router = renderAt('/library?q=zzz&type=FLASHCARD');
 
     expect(await screen.findByText(l.noMatches)).toBeInTheDocument();
+    // One tap back to everything.
+    await userEvent.click(screen.getByRole('button', { name: l.clearFilters }));
+    await waitFor(() => expect(router.state.location.search).toBe(''));
+    expect(screen.getByRole('searchbox', { name: l.search })).toHaveValue('');
+    expect(screen.getByRole('searchbox', { name: l.search })).toHaveFocus();
+  });
+
+  it('offers no Clear when every question has its answer', async () => {
+    backend(() => ({ items: [], total: 0 }));
+    renderAt('/library?status=needs_answer');
+
+    expect(await screen.findByText(l.allAnswered)).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: l.clearFilters })).not.toBeInTheDocument();
+  });
+
+  it('keeps the filter chips on one scrollable row', async () => {
+    backend(() => ({ items: [], total: 0 }));
+    renderAt('/library');
+
+    const chips = (await screen.findByRole('button', { name: /Topic/ })).parentElement;
+    expect(chips).toHaveClass('flex-nowrap', 'overflow-x-auto');
   });
 
   it('is reachable from Me for archived questions', async () => {
