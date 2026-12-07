@@ -16,7 +16,10 @@ export const messages = {
     duckAlt: 'The Quode duck',
     // After the big number: "17 questions today".
     questionsToday: (n: number) => (n === 1 ? 'question today' : 'questions today'),
-    counts: (due: number, fresh: number) => `${due} to review · ${fresh} new`,
+    // The breakdown under the big number.
+    toReview: 'To review',
+    fresh: 'New',
+    time: 'Time',
     estimate: (minutes: number) => `about ${minutes} min`,
     start: 'Start review',
     starting: 'Starting…',
