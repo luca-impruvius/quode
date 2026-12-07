@@ -1,5 +1,5 @@
 import { useMutation, useQueryClient } from '@tanstack/react-query';
-import { ChevronLeft } from 'lucide-react';
+import { Check, ChevronLeft, CircleDashed, X, type LucideIcon } from 'lucide-react';
 import { useEffect, useId, useRef, useState, type RefObject } from 'react';
 import { Link, useNavigate, useParams } from 'react-router';
 import { ApiError } from '../api/client';
@@ -24,6 +24,12 @@ import { messages } from '../messages';
 const m = messages.quiz;
 const r = messages.review;
 const grades: SelfGrade[] = ['GOT_IT', 'PARTIAL', 'MISSED'];
+// Each grade carries its outcome colour on the icon only, never alone: the word and hint say it too.
+const gradeLook: Record<SelfGrade, { Icon: LucideIcon; tone: string }> = {
+  GOT_IT: { Icon: Check, tone: 'text-correct' },
+  PARTIAL: { Icon: CircleDashed, tone: 'text-partial' },
+  MISSED: { Icon: X, tone: 'text-missed' },
+};
 // Above this many characters (a scenario question) the prompt is set in regular weight: a long
 // paragraph in semibold is tiring to read.
 const longPrompt = 200;
@@ -157,6 +163,7 @@ function Card({ card, feedback, busy, error, last, onChoose, onGrade, onNext }: 
   const promptId = useId();
   const outcomeId = useId();
   const explanationId = useId();
+  const hintId = useId();
   // Shown after Check or Reveal, scrolled into view: the focus goes to the pinned bar, which
   // never scrolls the page itself.
   const shown = useRef<HTMLElement>(null);
@@ -250,6 +257,9 @@ function Card({ card, feedback, busy, error, last, onChoose, onGrade, onNext }: 
 
   const correct = new Set(feedback?.result.correctOptionIds ?? []);
   const button = 'min-h-12 rounded-md border-bold border-outline px-space-4 font-semibold';
+  // The one action of each step (Check, Reveal answer, Next) is the screen's yellow primary.
+  const primary =
+    'bg-accent font-bold text-on-accent shadow-pop active:translate-x-0.5 active:translate-y-0.5 active:shadow-none';
   return (
     <article aria-labelledby={promptId} className="flex flex-1 flex-col gap-space-4">
       <div
@@ -281,7 +291,7 @@ function Card({ card, feedback, busy, error, last, onChoose, onGrade, onNext }: 
               : correct.has(option.id)
                 ? 'border-correct bg-correct-bg'
                 : picked
-                  ? 'border-missed bg-missed-bg'
+                  ? 'border-dashed border-missed bg-missed-bg'
                   : 'border-line opacity-70';
             return (
               <label
@@ -347,7 +357,7 @@ function Card({ card, feedback, busy, error, last, onChoose, onGrade, onNext }: 
             disabled={chosen.length === 0}
             aria-disabled={busy}
             onClick={() => onChoose(chosen)}
-            className={`${button} bg-accent text-on-accent disabled:primary-disabled`}
+            className={`${button} ${primary} disabled:primary-disabled disabled:shadow-none`}
           >
             {m.check}
           </button>
@@ -360,7 +370,11 @@ function Card({ card, feedback, busy, error, last, onChoose, onGrade, onNext }: 
         )}
 
         {!choice && !revealed && (
-          <button type="button" onClick={() => setRevealed(true)} className={button}>
+          <button
+            type="button"
+            onClick={() => setRevealed(true)}
+            className={`${button} ${primary}`}
+          >
             {m.reveal}
           </button>
         )}
@@ -369,18 +383,34 @@ function Card({ card, feedback, busy, error, last, onChoose, onGrade, onNext }: 
           <fieldset className="flex flex-col gap-space-2">
             <legend className="mb-space-2 font-semibold">{m.gradePrompt}</legend>
             <div className="flex gap-space-2">
-              {grades.map((grade, i) => (
-                <button
-                  key={grade}
-                  ref={i === 0 ? firstGrade : undefined}
-                  type="button"
-                  aria-disabled={busy}
-                  onClick={() => onGrade(grade)}
-                  className={`${button} flex-1`}
-                >
-                  {m.grades[grade]}
-                </button>
-              ))}
+              {grades.map((grade, i) => {
+                const { Icon, tone } = gradeLook[grade];
+                return (
+                  <button
+                    key={grade}
+                    ref={i === 0 ? firstGrade : undefined}
+                    type="button"
+                    aria-disabled={busy}
+                    aria-describedby={`${hintId}-${grade}`}
+                    onClick={() => onGrade(grade)}
+                    // 64px, word over hint (design-system GradeButtons); the name stays the word.
+                    className="flex min-h-16 flex-1 flex-col items-center justify-center gap-0.5 rounded-md border-bold border-outline bg-surface px-space-2 py-space-2"
+                  >
+                    <span className="flex items-center gap-space-1 font-semibold">
+                      <Icon aria-hidden="true" size={18} strokeWidth={2.5} className={tone} />
+                      {m.grades[grade]}
+                    </span>
+                    {/* Hidden from the name, read as the description: the name stays "Got it". */}
+                    <span
+                      id={`${hintId}-${grade}`}
+                      aria-hidden="true"
+                      className="text-ink-muted type-body-sm"
+                    >
+                      {m.gradeHints[grade]}
+                    </span>
+                  </button>
+                );
+              })}
             </div>
           </fieldset>
         )}
@@ -397,7 +427,7 @@ function Card({ card, feedback, busy, error, last, onChoose, onGrade, onNext }: 
                 : undefined
             }
             onClick={onNext}
-            className={`${button} bg-accent text-on-accent`}
+            className={`${button} ${primary}`}
           >
             {last ? m.results : m.next}
           </button>

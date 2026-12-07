@@ -190,6 +190,8 @@ describe('Quiz', () => {
     expect(screen.getByText('No cluster to run.')).toBeInTheDocument();
     expect(screen.getByText(m.rightAnswer)).toBeInTheDocument();
     expect(screen.getByText(m.yourChoice)).toBeInTheDocument();
+    // The wrong pick is dashed as well as orange, so it never relies on colour.
+    expect(screen.getByText(m.yourChoice).closest('label')).toHaveClass('border-dashed');
     expect(bodyOf(fetchMock, '/api/v1/study/sessions/s1/answers')).toEqual({
       questionId: 'q1',
       selectedOptionIds: ['o1'],
@@ -209,12 +211,20 @@ describe('Quiz', () => {
       expect(screen.getByText('What is IAM?').closest('[tabindex="-1"]')).toHaveFocus(),
     );
     expect(screen.queryByText('Access control.')).not.toBeInTheDocument();
+    // Reveal is this step's one action: the yellow primary.
+    expect(screen.getByRole('button', { name: m.reveal })).toHaveClass('bg-accent', 'shadow-pop');
     await user.click(screen.getByRole('button', { name: m.reveal }));
     expect(screen.getByText('Access control.')).toBeInTheDocument();
     expect(screen.getByText('Who can do what.')).toBeInTheDocument();
     await waitFor(() =>
       expect(screen.getByRole('button', { name: m.grades.GOT_IT })).toHaveFocus(),
     );
+    // Each grade is named by its word and described by its hint line, 64px tall.
+    for (const grade of ['GOT_IT', 'PARTIAL', 'MISSED'] as const) {
+      const button = screen.getByRole('button', { name: m.grades[grade] });
+      expect(button).toHaveAccessibleDescription(m.gradeHints[grade]);
+      expect(button).toHaveClass('min-h-16');
+    }
   });
 
   it('moves on after a self-grade that is not the last question', async () => {
