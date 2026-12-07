@@ -166,7 +166,7 @@ Warm paper neutrals with one loud yellow and three outcome hues chosen to differ
 
 ### Named Rules
 
-**The One Yellow Rule.** Only the screen's one action gets the `accent` fill, plus the add button that is always there. If a third thing is yellow, it is wrong.
+**The One Yellow Rule.** Only the screen's one action gets the `accent` fill with `shadow-pop`, plus the add button that is always there. Selected chips and segments may use a flat `accent` fill; nothing else is yellow.
 
 **The Yellow Is Not Ink Rule.** `accent` is a fill only, never text or a thin line on light grounds; it fails contrast.
 
@@ -248,7 +248,7 @@ Three equal 64px outlined buttons (Got it / Partial / Missed), each with an outc
 
 ### Navigation
 
-72px tab bar on `surface` with a hairline top edge; inactive tabs `ink-muted`, active tab `ink` bold with a `surface-sunken` pill behind its icon (desktop sidebar: a sunken row). The add button is a 56px yellow circle raised above the bar.
+72px tab bar on `surface` with a hairline top edge; inactive tabs `ink-muted`, active tab `ink` bold with an outlined `surface-sunken` pill behind its icon (desktop sidebar: a sunken row with an outlined icon pill). The add button is a 56px yellow circle raised above the bar.
 
 ### Mascot
 
@@ -265,7 +265,7 @@ The white Quode duck (see the README): full duck on Login, empty states and the 
 
 ### Don't:
 
-- **Don't** put more than one `accent` fill on a screen.
+- **Don't** give `accent` with `shadow-pop` to more than the screen's one action (the add button aside).
 - **Don't** use `accent` as text or a thin line.
 - **Don't** add blurred shadows, gradients or glows.
 - **Don't** recolour the duck, add effects to it, or let it speak outside Today and the summary.

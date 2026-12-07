@@ -259,7 +259,7 @@ function Card({ card, feedback, busy, error, last, onChoose, onGrade, onNext }: 
   const button = 'min-h-12 rounded-md border-bold border-outline px-space-4 font-semibold';
   // The one action of each step (Check, Reveal answer, Next) is the screen's yellow primary.
   const primary =
-    'bg-accent font-bold text-on-accent shadow-pop active:translate-x-0.5 active:translate-y-0.5 active:shadow-none';
+    'min-h-14 bg-accent font-bold text-on-accent shadow-pop active:translate-x-0.5 active:translate-y-0.5 active:shadow-none aria-disabled:active:translate-none';
   return (
     <article aria-labelledby={promptId} className="flex flex-1 flex-col gap-space-4">
       <div
@@ -357,7 +357,7 @@ function Card({ card, feedback, busy, error, last, onChoose, onGrade, onNext }: 
             disabled={chosen.length === 0}
             aria-disabled={busy}
             onClick={() => onChoose(chosen)}
-            className={`${button} ${primary} disabled:primary-disabled disabled:shadow-none`}
+            className={`${button} ${primary} disabled:primary-disabled`}
           >
             {m.check}
           </button>

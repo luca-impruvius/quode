@@ -83,6 +83,11 @@ describe('Today', () => {
     expect(screen.getByText(t.questionsToday(17))).toHaveClass('whitespace-nowrap');
     // The screen's one obvious action: 56px with shadow-pop.
     expect(screen.getByRole('button', { name: t.start })).toHaveClass('min-h-14', 'shadow-pop');
+    // Docked in the thumb zone on a phone, back in the column from 1024px.
+    expect(screen.getByRole('button', { name: t.start }).parentElement).toHaveClass(
+      'fixed',
+      'lg:static',
+    );
     await user.click(screen.getByRole('button', { name: t.start }));
 
     await waitFor(() => expect(router.state.location.pathname).toBe('/quiz/r1'));

@@ -74,15 +74,15 @@ function Sidebar() {
           key={to}
           to={to}
           end
-          // A quiet sunken row marks the current place; yellow stays with the actions (one
-          // obvious action per screen).
+          // A sunken row and an outlined icon pill mark the current place; yellow stays with the
+          // actions (one obvious action per screen).
           className={({ isActive }) =>
             `group flex min-h-11 items-center gap-space-3 rounded-md px-space-2 ${
               isActive ? 'bg-surface-sunken font-bold text-ink' : 'text-ink-muted'
             }`
           }
         >
-          <span className="flex h-6 w-9 items-center justify-center">
+          <span className="flex h-6 w-9 items-center justify-center rounded-pill border-bold border-transparent group-aria-[current=page]:border-outline">
             <Icon aria-hidden="true" size={20} strokeWidth={2} />
           </span>
           {label}
@@ -103,8 +103,8 @@ function TabLink({ to, label, Icon }: Tab) {
         }`
       }
     >
-      {/* The current tab: bold ink label and a sunken pill, never yellow (one action per screen). */}
-      <span className="flex h-6 w-9 items-center justify-center rounded-pill group-aria-[current=page]:bg-surface-sunken">
+      {/* The current tab: bold ink label and an outlined sunken pill, never yellow. */}
+      <span className="flex h-6 w-9 items-center justify-center rounded-pill border-bold border-transparent group-aria-[current=page]:border-outline group-aria-[current=page]:bg-surface-sunken">
         <Icon aria-hidden="true" size={20} strokeWidth={2} />
       </span>
       {label}

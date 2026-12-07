@@ -16,9 +16,10 @@ const primary =
 const secondsPerQuestion = 45;
 
 /**
- * Today (docs/specs/M3-daily-review.md, Screens): the greeting, "N to review · M new" with Start
- * review (or Continue while today's review is unfinished), and "All done for today" once the
- * queue is empty, with Keep going / Learn more when more questions wait.
+ * Today (docs/specs/M3-daily-review.md, Screens): the greeting, the big number with a To review /
+ * New / Time list, and Start review (or Continue while today's review is unfinished) docked in the
+ * thumb zone; "All done for today" once the queue is empty, with Keep going / Learn more when more
+ * questions wait.
  */
 export function TodayPage() {
   const me = useMe();
@@ -95,6 +96,8 @@ function Queue({ today, timeZone }: { today: ReviewToday; timeZone: string | und
       <div className="flex flex-col gap-space-4">
         {/* During Keep going / Learn more both counts are 0 (past today's limits): no "0 · 0". */}
         {waiting && <Counts due={today.due} fresh={today.newWaiting} />}
+        {/* In the flow, not in the docked bar: a taller bar would cover the list. */}
+        {error}
         <Docked>
           {today.sessionId !== null ? (
             <Link to={`/quiz/${today.sessionId}`} className={`${primary} flex-col`}>
@@ -112,7 +115,6 @@ function Queue({ today, timeZone }: { today: ReviewToday; timeZone: string | und
               {start.isPending ? m.starting : m.start}
             </button>
           )}
-          {error}
         </Docked>
       </div>
     );
@@ -167,11 +169,12 @@ function Queue({ today, timeZone }: { today: ReviewToday; timeZone: string | und
 function Docked({ children }: { children: ReactNode }) {
   return (
     <>
-      <div className="fixed inset-x-0 bottom-[calc(72px+env(safe-area-inset-bottom))] mx-auto flex max-w-md flex-col gap-space-2 bg-bg px-space-4 pt-space-3 pb-space-4 lg:static lg:mx-0 lg:max-w-none lg:bg-transparent lg:p-0">
+      {/* The raised add button pokes 14px above the tab bar: the bottom padding clears it. */}
+      <div className="fixed inset-x-0 bottom-[calc(72px+env(safe-area-inset-bottom))] mx-auto flex max-w-md flex-col border-t border-line bg-bg px-space-4 pt-space-3 pb-[calc(14px+var(--spacing-space-4))] lg:static lg:mx-0 lg:max-w-none lg:border-0 lg:bg-transparent lg:p-0">
         {children}
       </div>
       {/* Keeps the end of the screen clear of the docked action on a phone. */}
-      <div aria-hidden="true" className="h-20 lg:hidden" />
+      <div aria-hidden="true" className="h-28 lg:hidden" />
     </>
   );
 }
