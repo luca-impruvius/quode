@@ -45,8 +45,8 @@ describe('Sidebar', () => {
     expect(current).toHaveAttribute('aria-current', 'page');
     expect(current).not.toHaveClass('bg-accent');
     expect(current).toHaveClass('bg-surface-sunken');
-    // The icon keeps the small accent pill, as in the tab bar.
-    expect(current.querySelector('span')).toHaveClass('group-aria-[current=page]:bg-accent');
+    // No yellow pill on the icon either: the sunken row marks the place.
+    expect(current.querySelector('span')?.className).not.toMatch(/bg-accent/);
     // Today stays phone-width beside the sidebar.
     expect((await screen.findByRole('heading', { level: 1 })).closest('section')).toHaveClass(
       'lg:max-w-md',

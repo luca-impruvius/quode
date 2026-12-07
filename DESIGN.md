@@ -136,6 +136,7 @@ Quode has one job: make a tired five-minute session on a phone feel easy and a l
 Density is low on the phone (one question, one decision at a time) and moderate on desktop, where the same screens get a wider layout. Dark mode is a first-class theme because most sessions happen in the evening.
 
 **Key Characteristics:**
+
 - One obvious action per screen, filled `accent` with `shadow-pop`.
 - Depth from outlines, not blur.
 - Readable when tired: 16px body, 21px questions, no light-grey body text.
@@ -147,21 +148,25 @@ Density is low on the phone (one question, one decision at a time) and moderate 
 Warm paper neutrals with one loud yellow and three outcome hues chosen to differ in lightness as well as hue.
 
 ### Primary
-- **Beak Yellow** (`accent`): fill of the one primary action, the active tab and the add button. Always with `on-accent` (near-black) text, in both themes.
+
+- **Beak Yellow** (`accent`): fill of the one primary action and the add button. Never the active tab. Always with `on-accent` (near-black) text, in both themes.
 
 ### Neutral
+
 - **Warm Paper** (`bg`): page background behind cards and lists.
 - **Card White** (`surface`): cards, inputs, tab bar, sheets.
-- **Quiet Fill** (`surface-sunken`): chips at rest, info boxes, progress track, inline code, disabled buttons.
+- **Quiet Fill** (`surface-sunken`): chips at rest, info boxes, progress track, inline code, disabled buttons, the active tab's pill.
 - **Ink** (`ink`): text and icons. **Ink Muted** (`ink-muted`): meta lines and captions, 4.5:1 on `bg` and `surface`.
 - **Hairline** (`line`): row dividers, resting chip borders. **Sticker Outline** (`outline`): the 2px border on buttons, cards, inputs and options.
 
 ### Outcomes
+
 - **Correct Blue** (`correct` / `correct-bg`), **Partial Purple** (`partial` / `partial-bg`), **Missed Orange** (`missed` / `missed-bg`; also errors). Text on any `-bg` fill stays `ink`.
 - **Focus Blue** (`focus`): 3px ring, 2px offset.
 
 ### Named Rules
-**The One Yellow Rule.** Only one element per screen gets the `accent` fill. If two things are yellow, one of them is wrong.
+
+**The One Yellow Rule.** Only the screen's one action gets the `accent` fill, plus the add button that is always there. If a third thing is yellow, it is wrong.
 
 **The Yellow Is Not Ink Rule.** `accent` is a fill only, never text or a thin line on light grounds; it fails contrast.
 
@@ -176,6 +181,7 @@ Warm paper neutrals with one loud yellow and three outcome hues chosen to differ
 **Character:** A chunky, friendly grotesque used sparingly for the wordmark, screen titles and the big number, over a sober, highly legible technical sans. All self-hosted (SIL OFL 1.1).
 
 ### Hierarchy
+
 - **Number XL** (700, 56/56px, -1px): the one big number on Today.
 - **Display** (700, 40/44px): wordmark, login, session-done headline.
 - **Title** (700, 24/30px): screen titles.
@@ -187,6 +193,7 @@ Warm paper neutrals with one loud yellow and three outcome hues chosen to differ
 - **Code** (400, 13/20px mono): code blocks on `ink` with light text, `radius-sm`.
 
 ### Named Rules
+
 **The Display Is Rare Rule.** Bricolage appears at most once or twice per screen (title, big number). Everything else is Plex.
 
 ## Layout
@@ -200,6 +207,7 @@ Warm paper neutrals with one loud yellow and three outcome hues chosen to differ
 Flat surfaces separated by bold outlines and tonal fills. There is exactly one shadow.
 
 ### Shadow Vocabulary
+
 - **Pop** (`shadow-pop`, 3px 3px solid offset, no blur; dark value in `tokens.json`): the primary action only. Pressing removes it and shifts the button 2px down-right.
 
 **The Outlines, Not Blur Rule.** No soft or blurred shadows, glows or gradients anywhere.
@@ -213,40 +221,50 @@ Friendly rounded rectangles: `radius-md` (12px) for buttons, inputs and options;
 Defined in [`design-system/components.css`](design-system/components.css) (`qd-` classes) and built one-to-one as React components in `frontend/`.
 
 ### Buttons
+
 - **Primary:** `accent` fill, `on-accent` text, 2px outline, `shadow-pop`, 56px tall (`--lg`) when it is the screen's main action.
 - **Secondary:** `surface` fill, `ink` text, 2px outline, 48px. **Ghost:** no border or fill.
 - **Disabled:** goes quiet: `surface-sunken`, `ink-muted`, `line` border, no shadow. Never a faded yellow.
 
 ### Grade buttons
-Three equal 64px outlined buttons (Missed / Partial / Got it), each with a word and a hint line.
+
+Three equal 64px outlined buttons (Got it / Partial / Missed), each with an outcome-coloured icon, the word and a hint line.
 
 ### Chips
+
 32px pills. Rest: `surface`, 1.5px `line` border. Active: `accent` fill with a 2px outline. Topic chip: `surface-sunken`, no border.
 
 ### Cards
+
 `surface`, 2px outline, `radius-lg`, 20px padding. Quiet card: `surface-sunken`, no border.
 
 ### Answer options
-52px min, 2px outline, a lettered key box. Correct: `correct-bg` + `correct` border. Wrong: `missed-bg` + dashed `missed` border. Dimmed: `line` border, `ink-muted` text. Each state also carries a word.
+
+52px min, 2px outline, a lettered key box. Correct: `correct-bg` + `correct` border. Wrong: `missed-bg` + dashed `missed` border, with "Not quite · counted as Missed". Dimmed: `line` border, `ink-muted` text. Each state also carries a word.
 
 ### Inputs
+
 `surface`, 1.5px outline, `radius-md`, 16px text. Focus is the 3px focus ring.
 
 ### Navigation
-72px tab bar on `surface` with a hairline top edge; inactive tabs `ink-muted`, active tab `ink` bold with a yellow pill behind its icon. The add button is a 56px yellow circle raised above the bar.
+
+72px tab bar on `surface` with a hairline top edge; inactive tabs `ink-muted`, active tab `ink` bold with a `surface-sunken` pill behind its icon (desktop sidebar: a sunken row). The add button is a 56px yellow circle raised above the bar.
 
 ### Mascot
+
 The white Quode duck (see the README): full duck on Login, empty states and the summary; head mark from 48px; one short line on Today and the summary only.
 
 ## Do's and Don'ts
 
 ### Do:
+
 - **Do** take every colour, size and radius from `design-system/tokens.json` via the generated Tailwind theme.
 - **Do** pair every outcome colour with a word ("Correct · your pick").
 - **Do** check both themes; every token has a dark value.
 - **Do** keep UI text in `frontend/src/messages.ts`, short and plain.
 
 ### Don't:
+
 - **Don't** put more than one `accent` fill on a screen.
 - **Don't** use `accent` as text or a thin line.
 - **Don't** add blurred shadows, gradients or glows.
