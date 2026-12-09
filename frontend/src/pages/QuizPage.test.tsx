@@ -1359,6 +1359,86 @@ describe('Quiz navigator (#124)', () => {
     expect(await screen.findByText(messages.review.doneTitle)).toBeInTheDocument();
   });
 
+  it('drops a failed Skip error once you answer, and it stays gone after Next', async () => {
+    mockApi({
+      '/api/me': me(),
+      '/api/v1/study/sessions/s1': json(view({})),
+      'PUT /api/v1/study/sessions/s1/position': json({ title: 'Down', status: 503 }, 503),
+      'POST /api/v1/study/sessions/s1/answers': json({
+        outcome: 'CORRECT',
+        correctOptionIds: ['o2'],
+        answerMd: null,
+        explanationMd: null,
+        session: view({ answered: 1, correct: 1, current: card }),
+      }),
+    });
+    const user = userEvent.setup();
+    renderAt('/quiz/s1');
+    await screen.findByText('Which runs containers serverless?');
+    await user.click(screen.getByRole('button', { name: m.skip }));
+    expect(await screen.findByRole('alert')).toBeInTheDocument();
+    await user.click(screen.getByLabelText('Cloud Run'));
+    await user.click(screen.getByRole('button', { name: m.check }));
+    await screen.findByText(m.correct);
+    expect(screen.queryByRole('alert')).not.toBeInTheDocument();
+    passNextGuard();
+    await user.click(screen.getByRole('button', { name: m.next }));
+    await screen.findByText('What is IAM?');
+    expect(screen.queryByRole('alert')).not.toBeInTheDocument();
+  });
+
+  it('holds Skip while an answer is sent, and the answer while a Skip is sent', async () => {
+    let moved: (response: Response) => void = () => {};
+    const fetchMock = mockApi({
+      '/api/me': me(),
+      '/api/v1/study/sessions/s1': json(view({})),
+      'PUT /api/v1/study/sessions/s1/position': () =>
+        new Promise<Response>((resolve) => {
+          moved = resolve;
+        }),
+    });
+    const user = userEvent.setup();
+    renderAt('/quiz/s1');
+    await screen.findByText('Which runs containers serverless?');
+    await user.click(screen.getByLabelText('Cloud Run'));
+    await user.click(screen.getByRole('button', { name: m.skip }));
+    await user.click(screen.getByRole('button', { name: m.check }));
+    await user.keyboard('{Enter}');
+    expect(answerCalls(fetchMock)).toHaveLength(0);
+    act(() => moved(Response.json(view({ position: 1, current: card }))));
+    expect(await screen.findByText('What is IAM?')).toBeInTheDocument();
+  });
+
+  it('says so when the filter leaves nothing to answer', async () => {
+    mockApi({
+      '/api/me': me(),
+      '/api/v1/questions/q1': json(questionView({ id: 'q1' })),
+      '/api/v1/study/sessions/s1': json(
+        view({
+          answered: 2,
+          position: 0,
+          states: ['CORRECT', 'CORRECT'],
+          currentAnswer: {
+            outcome: 'CORRECT',
+            selectedOptionIds: ['o2'],
+            grade: null,
+            correctOptionIds: ['o2'],
+            answerMd: null,
+            explanationMd: null,
+          },
+        }),
+      ),
+    });
+    const user = userEvent.setup();
+    renderAt('/quiz/s1');
+    await screen.findByText(m.locked);
+    await user.click(screen.getByRole('button', { name: m.questions }));
+    const sheet = await screen.findByRole('dialog');
+    await user.click(within(sheet).getByRole('checkbox', { name: m.onlyOpen }));
+    expect(within(sheet).getByText(m.allAnswered)).toBeInTheDocument();
+    expect(within(sheet).queryByRole('list')).not.toBeInTheDocument();
+  });
+
   it('finishes now from the list, with the unanswered ones left out', async () => {
     const fetchMock = mockApi({
       '/api/me': me(),

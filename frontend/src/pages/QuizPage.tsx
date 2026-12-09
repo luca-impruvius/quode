@@ -237,18 +237,20 @@ function Quiz({ id }: { id: string }) {
             feedback={shown}
             busy={answer.isPending}
             moving={move.isPending}
-            // A failed answer belongs to its own card; after a 409 the next card shows clean.
-            // A failed Skip's error goes once you answer something after it.
-            error={
-              (answer.variables?.card.id === card.id ? answer.error : null) ??
-              (move.submittedAt >= answer.submittedAt ? move.error : null)
-            }
-            onChoose={(chosen) =>
-              !answer.isPending && !move.isPending && answer.mutate({ card, at, chosen })
-            }
-            onGrade={(grade) =>
-              !answer.isPending && !move.isPending && answer.mutate({ card, at, grade })
-            }
+            // A failed answer belongs to its own card; a failed Skip's error goes once you answer.
+            error={(answer.variables?.card.id === card.id ? answer.error : null) ?? move.error}
+            onChoose={(chosen) => {
+              if (!answer.isPending && !move.isPending) {
+                move.reset();
+                answer.mutate({ card, at, chosen });
+              }
+            }}
+            onGrade={(grade) => {
+              if (!answer.isPending && !move.isPending) {
+                move.reset();
+                answer.mutate({ card, at, grade });
+              }
+            }}
             onSkip={skipTo === null ? null : () => goTo(skipTo)}
             onNext={() => {
               answer.reset();
@@ -354,26 +356,29 @@ function NavigatorSheet({
         />
         {m.onlyOpen}
       </label>
-      <ol className="grid max-h-[50dvh] grid-cols-[repeat(auto-fill,minmax(2.75rem,1fr))] gap-space-2 overflow-y-auto p-1">
-        {shownStates.map(({ state, i }) => (
-          <li key={i}>
-            <button
-              ref={i === at ? here : undefined}
-              type="button"
-              aria-current={i === at ? 'step' : undefined}
-              aria-label={m.goTo(i + 1, m.states[state]) + (i === at ? `, ${m.here}` : '')}
-              onClick={() => onGo(i)}
-              className={`relative flex min-h-11 w-full items-center justify-center rounded-md border-bold font-semibold transition-[translate,background-color] duration-100 ease-out hover:-translate-y-px aria-[current=step]:outline-3 aria-[current=step]:outline-offset-1 aria-[current=step]:outline-ink ${stateStyle[state]}`}
-            >
-              {i + 1}
-              <span className="absolute top-0.5 right-0.5">
-                <StateIcon state={state} />
-              </span>
-            </button>
-          </li>
-        ))}
-      </ol>
-      {shownStates.length === 0 && <p className="text-ink-muted">{m.allAnswered}</p>}
+      {shownStates.length === 0 ? (
+        <p className="text-ink-muted">{m.allAnswered}</p>
+      ) : (
+        <ol className="grid max-h-[50dvh] grid-cols-[repeat(auto-fill,minmax(2.75rem,1fr))] gap-space-2 overflow-y-auto p-1">
+          {shownStates.map(({ state, i }) => (
+            <li key={i}>
+              <button
+                ref={i === at ? here : undefined}
+                type="button"
+                aria-current={i === at ? 'step' : undefined}
+                aria-label={m.goTo(i + 1, m.states[state]) + (i === at ? `, ${m.here}` : '')}
+                onClick={() => onGo(i)}
+                className={`relative flex min-h-11 w-full items-center justify-center rounded-md border-bold font-semibold transition-[translate,background-color] duration-100 ease-out hover:-translate-y-px aria-[current=step]:outline-3 aria-[current=step]:outline-offset-1 aria-[current=step]:outline-ink ${stateStyle[state]}`}
+              >
+                {i + 1}
+                <span className="absolute top-0.5 right-0.5">
+                  <StateIcon state={state} />
+                </span>
+              </button>
+            </li>
+          ))}
+        </ol>
+      )}
       <div className="flex flex-col gap-space-2">
         {left > 0 && <p className="type-body-sm text-ink-muted">{m.finishNowHint(left)}</p>}
         <button
