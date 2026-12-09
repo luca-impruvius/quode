@@ -58,7 +58,7 @@ Memory limits: Dokploy's Advanced > Resources fields take bytes. 512 MB = `53687
 1. **Project.** Projects > **Create Project**, name `quode`.
 2. **Database.** In the project, **Create Service** > **Database** > **PostgreSQL**:
    - name `quode-db`, database name `quode`, user `quode`, a long random password, image `postgres:18`;
-   - Environment: `PGDATA=/var/lib/postgresql/data`. PostgreSQL 18 images keep their data under `/var/lib/postgresql/18/docker` by default, outside the volume Dokploy mounts at `/var/lib/postgresql/data`, so without this line a redeploy could lose the data;
+   - don't set `PGDATA`: Dokploy (v0.31) already mounts the data volume where PostgreSQL 18 keeps its data (`/var/lib/postgresql/18/docker`; check under Advanced > Volumes). Setting `PGDATA` would move the data out of the volume;
    - **Create**, then **Deploy**;
    - check once that the data survives: after the backend's first start (step 3), redeploy `quode-db` and confirm the app still signs in and shows its data;
    - from its page, note the **Internal Host** (for `DB_URL`);
@@ -67,7 +67,7 @@ Memory limits: Dokploy's Advanced > Resources fields take bytes. 512 MB = `53687
    - General > Provider **GitHub**: repository `luca-impruvius/quode`, branch `main`;
    - Build Type **Dockerfile**: Docker File `backend/Dockerfile`, Docker Context Path `.` (the repository root);
    - Watch Paths (if offered): `backend/**`;
-   - Environment: the backend variables above, one `NAME=value` per line, **Save**;
+   - Environment (the application's own **Environment** tab, not the project's shared variables, which reach an application only through `${{project.NAME}}` references): the backend variables above, one `NAME=value` per line, **Save**;
    - Advanced > Resources: memory limit 768 MB (`805306368`);
    - no domain;
    - **Deploy**. The first build takes a few minutes. In Logs, wait for `Started QuodeApplication`;
