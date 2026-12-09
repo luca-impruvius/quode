@@ -484,6 +484,29 @@ describe('Quiz layout', () => {
   });
 });
 
+// A second root and counts, for choosing several topics.
+const tree = [
+  { id: 'lang', parentId: null, name: 'Languages', questionCount: 30 },
+  { id: 'java', parentId: 'lang', name: 'Java', questionCount: 20 },
+  { id: 'coll', parentId: 'java', name: 'Collections', questionCount: 8 },
+  { id: 'cloud', parentId: null, name: 'Cloud', questionCount: 12 },
+  { id: 'sec', parentId: 'cloud', name: 'Sécurité', questionCount: 5 },
+];
+
+const option = (name: string, count: number) =>
+  screen.getByRole('checkbox', { name: `${name} ${q.questions(count)}` });
+
+/** Opens the topic sheet, ticks the named topics and closes it with Done. */
+async function pickTopics(user: ReturnType<typeof userEvent.setup>, ...names: [string, number][]) {
+  const open = await screen.findByRole('button', { name: /topics$/i });
+  await waitFor(() => expect(open).toBeEnabled());
+  await user.click(open);
+  for (const [name, count] of names) {
+    await user.click(option(name, count));
+  }
+  await user.click(screen.getByRole('button', { name: q.done(names.length) }));
+}
+
 describe('Quizzes tab', () => {
   it('starts a quiz on a topic with count, mode and shuffle', async () => {
     const fetchMock = mockApi({
@@ -499,8 +522,7 @@ describe('Quizzes tab', () => {
     expect(start).toBeDisabled();
     // Says why it can't start yet, until a topic is chosen.
     expect(start).toHaveAccessibleDescription(q.chooseTopicFirst);
-    await screen.findByRole('option', { name: 'Languages › Java' });
-    await user.selectOptions(screen.getByLabelText(q.topic), 'java');
+    await pickTopics(user, ['Java', 0]);
     expect(screen.queryByText(q.chooseTopicFirst)).not.toBeInTheDocument();
     await user.click(screen.getByRole('radio', { name: q.counts['10'] }));
     await user.click(screen.getByRole('radio', { name: q.modes.MISSED }));
@@ -518,6 +540,120 @@ describe('Quizzes tab', () => {
     expect(localStorage.getItem('quode.quiz.current')).toBe('s9');
   });
 
+  it('starts one quiz on several topics, shown as chips with their size', async () => {
+    const fetchMock = mockApi({
+      '/api/me': me(),
+      '/api/v1/topics': Response.json(tree),
+      'POST /api/v1/study/sessions': json(view({ id: 's9' }), 201),
+      '/api/v1/study/sessions/s9': json(view({ id: 's9' })),
+    });
+    const user = userEvent.setup();
+    renderAt('/quizzes');
+
+    await pickTopics(user, ['Java', 20], ['Cloud', 12]);
+
+    const topicsGroup = screen.getByRole('group', { name: q.topics });
+    expect(
+      within(topicsGroup)
+        .getAllByRole('button', { name: /^Remove/ })
+        .map((chip) => chip.textContent),
+    ).toEqual(['Cloud', 'Languages › Java']);
+    // Topics may share questions (and hold drafts), so the sum is an upper bound.
+    expect(within(topicsGroup).getByText(q.choiceSize(32))).toBeInTheDocument();
+    await user.click(screen.getByRole('button', { name: q.start }));
+    await waitFor(() =>
+      expect(bodyOf(fetchMock, '/api/v1/study/sessions')).toMatchObject({
+        topicIds: ['cloud', 'java'],
+      }),
+    );
+  });
+
+  it('includes the sub-topics of a ticked topic and sends only that topic', async () => {
+    const fetchMock = mockApi({
+      '/api/me': me(),
+      '/api/v1/topics': Response.json(tree),
+      'POST /api/v1/study/sessions': json(view({ id: 's9' }), 201),
+      '/api/v1/study/sessions/s9': json(view({ id: 's9' })),
+    });
+    const user = userEvent.setup();
+    renderAt('/quizzes');
+
+    const open = await screen.findByRole('button', { name: q.chooseTopics });
+    await waitFor(() => expect(open).toBeEnabled());
+    await user.click(open);
+    await user.click(option('Collections', 8));
+    await user.click(option('Languages', 30));
+    // Ticking the parent takes over the child already chosen; the child shows as included.
+    expect(option('Collections', 8)).toBeChecked();
+    expect(option('Collections', 8)).toBeDisabled();
+    expect(option('Collections', 8)).toHaveAccessibleDescription(q.includedWith('Languages'));
+    expect(option('Java', 20)).toBeDisabled();
+    // Unticking the parent frees its sub-topics; the child it took over stays unchosen.
+    await user.click(option('Languages', 30));
+    expect(option('Java', 20)).toBeEnabled();
+    expect(option('Collections', 8)).toBeEnabled();
+    expect(option('Collections', 8)).not.toBeChecked();
+    expect(screen.getByRole('button', { name: q.done(0) })).toBeInTheDocument();
+    await user.click(option('Languages', 30));
+    await user.click(screen.getByRole('button', { name: q.done(1) }));
+
+    expect(screen.getByText(q.choiceSize(30))).toBeInTheDocument();
+    await user.click(screen.getByRole('button', { name: q.start }));
+    await waitFor(() =>
+      expect(bodyOf(fetchMock, '/api/v1/study/sessions')).toMatchObject({ topicIds: ['lang'] }),
+    );
+  });
+
+  it('finds topics by name or path, ignoring case and accents', async () => {
+    mockApi({ '/api/me': me(), '/api/v1/topics': Response.json(tree) });
+    const user = userEvent.setup();
+    renderAt('/quizzes');
+
+    const open = await screen.findByRole('button', { name: q.chooseTopics });
+    await waitFor(() => expect(open).toBeEnabled());
+    await user.click(open);
+    const search = screen.getByRole('searchbox', { name: q.searchTopics });
+    // The sheet opens on the search field.
+    expect(search).toHaveFocus();
+    await user.type(search, 'SECU');
+    const list = screen.getByRole('list', { name: q.topics });
+    expect(within(list).getAllByRole('checkbox')).toHaveLength(1);
+    // A result shows where it sits.
+    expect(option('Sécurité', 5)).toHaveAccessibleDescription('Cloud');
+
+    await user.clear(search);
+    await user.type(search, 'cloud');
+    // A path match brings the sub-topics along.
+    expect(within(list).getAllByRole('checkbox')).toHaveLength(2);
+
+    await user.clear(search);
+    // The live region is there before it has anything to say, so the message gets announced.
+    expect(screen.getByRole('status')).toBeEmptyDOMElement();
+    await user.type(search, 'rust');
+    expect(screen.getByRole('status')).toHaveTextContent(q.noMatch('rust'));
+  });
+
+  it('removes a topic from its chip and clears the choice from the sheet', async () => {
+    mockApi({ '/api/me': me(), '/api/v1/topics': Response.json(tree) });
+    const user = userEvent.setup();
+    renderAt('/quizzes');
+
+    await pickTopics(user, ['Java', 20], ['Cloud', 12]);
+    await user.click(screen.getByRole('button', { name: q.removeTopic('Cloud') }));
+    expect(screen.queryByRole('button', { name: q.removeTopic('Cloud') })).not.toBeInTheDocument();
+    expect(screen.getByText(q.choiceSize(20))).toBeInTheDocument();
+    // Focus doesn't drop to the page when its chip goes.
+    expect(screen.getByRole('button', { name: q.changeTopics })).toHaveFocus();
+
+    await user.click(screen.getByRole('button', { name: q.changeTopics }));
+    await user.click(screen.getByRole('button', { name: q.clear }));
+    // Clear goes away with the choice; focus stays in the sheet.
+    expect(screen.getByRole('searchbox', { name: q.searchTopics })).toHaveFocus();
+    await user.click(screen.getByRole('button', { name: q.done(0) }));
+    expect(screen.getByRole('button', { name: q.start })).toBeDisabled();
+    expect(screen.getByRole('button', { name: q.chooseTopics })).toBeInTheDocument();
+  });
+
   it('leaves out the count for All', async () => {
     const fetchMock = mockApi({
       '/api/me': me(),
@@ -528,8 +664,7 @@ describe('Quizzes tab', () => {
     const user = userEvent.setup();
     renderAt('/quizzes');
 
-    await screen.findByRole('option', { name: 'Languages › Java' });
-    await user.selectOptions(screen.getByLabelText(q.topic), 'java');
+    await pickTopics(user, ['Java', 0]);
     await user.click(
       within(screen.getByRole('group', { name: q.count })).getByRole('radio', {
         name: q.counts.all,
@@ -554,7 +689,8 @@ describe('Quizzes tab', () => {
       '/api/v1/study/sessions/s1': json(view({ answered: 2, current: null })),
     });
     renderAt('/quizzes');
-    expect(await screen.findByRole('option', { name: 'Languages › Java' })).toBeInTheDocument();
+    // The topics button waits for the topics.
+    await waitFor(() => expect(screen.getByRole('button', { name: q.chooseTopics })).toBeEnabled());
     expect(screen.queryByRole('link', { name: new RegExp(q.continue) })).not.toBeInTheDocument();
   });
 
@@ -578,6 +714,17 @@ describe('Quizzes tab', () => {
       '/quiz/s1',
     );
     expect(screen.getByText(q.continueHint(1, 2))).toBeInTheDocument();
-    await waitFor(() => expect(screen.getByLabelText(q.topic)).toHaveValue('coll'));
+    expect(
+      await screen.findByRole('button', { name: q.removeTopic('Languages › Java › Collections') }),
+    ).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: q.start })).toBeEnabled();
+  });
+
+  it('ignores a preselected topic that is not mine', async () => {
+    mockApi({ '/api/me': me(), '/api/v1/topics': Response.json(topics) });
+    renderAt('/quizzes?topicId=gone');
+    // The topics button waits for the topics.
+    await waitFor(() => expect(screen.getByRole('button', { name: q.chooseTopics })).toBeEnabled());
+    expect(screen.getByRole('button', { name: q.start })).toBeDisabled();
   });
 });
