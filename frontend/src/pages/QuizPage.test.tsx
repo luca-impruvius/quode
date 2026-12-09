@@ -335,6 +335,7 @@ describe('Quiz: Ask AI', () => {
     renderAt('/quiz/s1');
 
     await user.click(await screen.findByRole('button', { name: m.reveal }));
+    expect(screen.queryByRole('button', { name: a.hintCopy })).not.toBeInTheDocument();
     await user.click(screen.getByRole('button', { name: a.copy }));
 
     expect(await navigator.clipboard.readText()).toBe(
@@ -1234,6 +1235,9 @@ describe('Quiz navigator (#124)', () => {
     await screen.findByText('Which runs containers serverless?');
     expect(screen.getByText(m.wrong)).toBeInTheDocument();
     expect(screen.getByText(m.locked)).toBeInTheDocument();
+    // Answered already: Ask AI explains, it doesn't hint.
+    expect(screen.getByRole('button', { name: a.copy })).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: a.hintCopy })).not.toBeInTheDocument();
     expect(screen.getByText('No cluster.')).toBeInTheDocument();
     expect(screen.getByText(m.yourChoice)).toBeInTheDocument();
     expect(screen.queryByRole('button', { name: m.check })).not.toBeInTheDocument();

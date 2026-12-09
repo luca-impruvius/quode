@@ -76,6 +76,14 @@ export function AskAi({
   }
 
   const Icon = share ? Share : Copy;
+  const label = hint ? (share ? a.hintShare : a.hintCopy) : share ? a.share : a.copy;
+  const description = hint
+    ? share
+      ? a.hintShareHint
+      : a.hintCopyHint
+    : share
+      ? a.shareHint
+      : a.copyHint;
   return (
     <div className="flex flex-col">
       <button
@@ -85,10 +93,10 @@ export function AskAi({
         className="flex min-h-11 items-center gap-space-2 self-start rounded-md border-bold border-outline px-space-4 font-semibold"
       >
         <Icon aria-hidden="true" size={18} strokeWidth={2} />
-        {hint ? (share ? a.hintShare : a.hintCopy) : share ? a.share : a.copy}
+        {label}
       </button>
       <span id={hintId} className="sr-only">
-        {hint ? (share ? a.hintShareHint : a.hintCopyHint) : share ? a.shareHint : a.copyHint}
+        {description}
       </span>
       {/* Always in the page, so screen readers announce what appears in it. */}
       <p role="status" className={copied ? 'mt-space-2 type-body-sm text-ink-muted' : undefined}>
