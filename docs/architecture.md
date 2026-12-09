@@ -87,6 +87,8 @@ Each module is a top-level package. Its root package holds the public API (servi
 
 ## 7. Server baseline
 
+> The list below describes the old self-hosted VPS (`quode-prod`), not in use since ADR-0046. On the shared Dokploy server: no public ports of Quode's own (Traefik is the only entry), secrets only in Dokploy's environment variables, memory limits frontend 128 MB, backend 768 MB, database 512 MB (`docs/runbooks/dokploy.md`).
+
 - Set up step by step in `docs/runbooks/server-setup.md` (Ubuntu 24.04).
 - Non-root deploy user; SSH keys only; root and password login disabled. `deploy` is in the `docker` group, which is root-equivalent; acceptable because SSH is keys-only.
 - Firewall: only 22, 80, 443. Automatic security updates for Ubuntu packages (security sources only, no automatic reboot); Docker's packages are upgraded by hand monthly. fail2ban on SSH.
@@ -97,17 +99,16 @@ Each module is a top-level package. Its root package holds the public API (servi
 
 ## 8. Backups & recovery
 
-- Nightly compressed `pg_dump` to Cloudflare R2 (EU jurisdiction) with a bucket-scoped token; lifecycle deletes objects after 14 days.
-- The script refuses dumps over 500 MB and alerts instead (free-tier guard).
+- Daily database backup by Dokploy to Cloudflare R2 (EU jurisdiction) with a bucket-scoped token; 14 kept (`docs/runbooks/dokploy.md`).
 - Monthly: copy the latest dump to the laptop (a copy outside Cloudflare).
 - Provider snapshots are not part of the plan: the R2 dumps are the backup (ADR-0040).
 - Restore test in M0 and after every Postgres upgrade. Target: a lost server is rebuilt in under one hour.
-- Since ADR-0046, Dokploy's database backups replace the scripts in `deploy/backup/` (the old server's cron); the upload uses the `rclone/rclone` image (MIT). healthchecks.io alerts on a failed or missing backup and on disk use of 80% or more; UptimeRobot checks `/api/health` every 5 minutes. Setup and restore: `deploy/README.md`.
+- Since ADR-0046, Dokploy's database backups replace the old server's cron scripts (`deploy/backup/`, with their healthchecks.io alerts). Setup: `docs/runbooks/dokploy.md`; restoring an old dump: `deploy/README.md`.
 
 ## 9. CI/CD
 
 - **Pull request:** backend build + unit, Modulith and Testcontainers tests; frontend lint, type-check, tests, build; backup scripts (ShellCheck and stub tests), gitleaks; PR-title check.
-- **Merge to main:** build both images, tag with the git commit, push to GitHub Container Registry, SSH into the VPS, `docker compose pull && docker compose up -d`, then a health check.
+- **Merge to main:** Dokploy builds the image of each application whose files changed on the server and replaces the container once its health check passes (ADR-0046). GitHub Actions still pushes both images to GitHub Container Registry; its SSH deploy job is off.
 - Flyway runs on backend startup.
 
 ## 10. Testing strategy
