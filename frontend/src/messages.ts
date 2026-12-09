@@ -170,6 +170,7 @@ export const messages = {
     goTo: (n: number, state: string) => `Question ${n}, ${state}`,
     here: 'you are here',
     onlyOpen: 'Only unanswered',
+    allAnswered: 'Every question is answered.',
     finishNow: 'Finish now',
     finishNowHint: (n: number) =>
       n === 1

@@ -45,6 +45,8 @@ interface Feedback {
   result: AnswerResult;
   // performance.now() when it arrived: an early click on Next keeps it on screen.
   shownAt: number;
+  // Where the answered question is in the order: the session has moved on already.
+  at: number;
   // Read back from the server: an answer given earlier, shown read-only (locked).
   stored?: boolean;
   grade?: SelfGrade;
@@ -78,6 +80,7 @@ function storedFeedback(data: SessionView | undefined): Feedback | null {
       session: data,
     },
     shownAt: 0,
+    at: data.position,
     stored: true,
     ...(a.grade ? { grade: a.grade as SelfGrade } : {}),
   };
@@ -104,7 +107,7 @@ function Quiz({ id }: { id: string }) {
   const [feedback, setFeedback] = useState<Feedback | null>(null);
 
   const answer = useMutation({
-    mutationFn: (args: { card: QuestionCard; chosen?: string[]; grade?: SelfGrade }) =>
+    mutationFn: (args: { card: QuestionCard; at: number; chosen?: string[]; grade?: SelfGrade }) =>
       studyApi.answer({
         id,
         questionId: args.card.id,
@@ -114,7 +117,13 @@ function Quiz({ id }: { id: string }) {
     onSuccess: (result, args) => {
       // Feedback and the next card arrive together, so the answered card keeps its marks.
       if (args.chosen) {
-        setFeedback({ card: args.card, chosen: args.chosen, result, shownAt: performance.now() });
+        setFeedback({
+          card: args.card,
+          chosen: args.chosen,
+          result,
+          shownAt: performance.now(),
+          at: args.at,
+        });
       }
       queryClient.setQueryData(sessionKey(id), result.session);
     },
@@ -149,8 +158,9 @@ function Quiz({ id }: { id: string }) {
   const done = data !== undefined && feedback === null && (finished || data.current === null);
   const review = data?.kind === 'REVIEW';
   const states = data?.states ?? [];
-  // Where you are; the answered card stays put until Next.
-  const position = data ? Math.min(data.position + 1, data.total) : 0;
+  // Where you are: on the answered card until Next, though the session has moved on.
+  const at = feedback?.at ?? data?.position ?? 0;
+  const position = data ? Math.min(at + 1, data.total) : 0;
   const allAnswered = data !== undefined && data.answered === data.total;
   const goTo = (to: number) => !move.isPending && move.mutate(to);
   const skipTo = data ? nextOpen(states, data.position) : null;
@@ -199,6 +209,7 @@ function Quiz({ id }: { id: string }) {
       {navigator && data && (
         <NavigatorSheet
           data={data}
+          at={at}
           onClose={() => setNavigator(false)}
           onGo={(to) => {
             setNavigator(false);
@@ -227,11 +238,17 @@ function Quiz({ id }: { id: string }) {
             busy={answer.isPending}
             moving={move.isPending}
             // A failed answer belongs to its own card; after a 409 the next card shows clean.
+            // A failed Skip's error goes once you answer something after it.
             error={
-              (answer.variables?.card.id === card.id ? answer.error : null) ?? move.error ?? null
+              (answer.variables?.card.id === card.id ? answer.error : null) ??
+              (move.submittedAt >= answer.submittedAt ? move.error : null)
             }
-            onChoose={(chosen) => !answer.isPending && answer.mutate({ card, chosen })}
-            onGrade={(grade) => !answer.isPending && answer.mutate({ card, grade })}
+            onChoose={(chosen) =>
+              !answer.isPending && !move.isPending && answer.mutate({ card, at, chosen })
+            }
+            onGrade={(grade) =>
+              !answer.isPending && !move.isPending && answer.mutate({ card, at, grade })
+            }
             onSkip={skipTo === null ? null : () => goTo(skipTo)}
             onNext={() => {
               answer.reset();
@@ -299,11 +316,14 @@ function StateIcon({ state }: { state: QuestionState }) {
  */
 function NavigatorSheet({
   data,
+  at,
   onClose,
   onGo,
   onFinish,
 }: {
   data: SessionView;
+  // The question on screen (an answered card stays until Next).
+  at: number;
   onClose: () => void;
   onGo: (position: number) => void;
   onFinish: () => void;
@@ -313,9 +333,14 @@ function NavigatorSheet({
   const states = data.states as QuestionState[];
   const left = data.total - data.answered;
 
+  // Opens on where you are (after the Sheet's own first focus).
   useEffect(() => {
     here.current?.scrollIntoView?.({ block: 'center' });
+    here.current?.focus();
   }, []);
+  const shownStates = states
+    .map((state, i) => ({ state, i }))
+    .filter(({ state }) => !onlyOpen || state === 'UNANSWERED' || state === 'SKIPPED');
 
   return (
     <Sheet title={m.questionsLong} onClose={onClose}>
@@ -330,28 +355,25 @@ function NavigatorSheet({
         {m.onlyOpen}
       </label>
       <ol className="grid max-h-[50dvh] grid-cols-[repeat(auto-fill,minmax(2.75rem,1fr))] gap-space-2 overflow-y-auto p-1">
-        {states.map((state, i) =>
-          onlyOpen && state !== 'UNANSWERED' && state !== 'SKIPPED' ? null : (
-            <li key={i}>
-              <button
-                ref={i === data.position ? here : undefined}
-                type="button"
-                aria-current={i === data.position ? 'step' : undefined}
-                aria-label={
-                  m.goTo(i + 1, m.states[state]) + (i === data.position ? `, ${m.here}` : '')
-                }
-                onClick={() => onGo(i)}
-                className={`relative flex min-h-11 w-full items-center justify-center rounded-md border-bold font-semibold transition-[translate,background-color] duration-100 ease-out hover:-translate-y-px aria-[current=step]:outline-3 aria-[current=step]:outline-offset-1 aria-[current=step]:outline-ink ${stateStyle[state]}`}
-              >
-                {i + 1}
-                <span className="absolute top-0.5 right-0.5">
-                  <StateIcon state={state} />
-                </span>
-              </button>
-            </li>
-          ),
-        )}
+        {shownStates.map(({ state, i }) => (
+          <li key={i}>
+            <button
+              ref={i === at ? here : undefined}
+              type="button"
+              aria-current={i === at ? 'step' : undefined}
+              aria-label={m.goTo(i + 1, m.states[state]) + (i === at ? `, ${m.here}` : '')}
+              onClick={() => onGo(i)}
+              className={`relative flex min-h-11 w-full items-center justify-center rounded-md border-bold font-semibold transition-[translate,background-color] duration-100 ease-out hover:-translate-y-px aria-[current=step]:outline-3 aria-[current=step]:outline-offset-1 aria-[current=step]:outline-ink ${stateStyle[state]}`}
+            >
+              {i + 1}
+              <span className="absolute top-0.5 right-0.5">
+                <StateIcon state={state} />
+              </span>
+            </button>
+          </li>
+        ))}
       </ol>
+      {shownStates.length === 0 && <p className="text-ink-muted">{m.allAnswered}</p>}
       <div className="flex flex-col gap-space-2">
         {left > 0 && <p className="type-body-sm text-ink-muted">{m.finishNowHint(left)}</p>}
         <button
@@ -427,7 +449,7 @@ function Card({
   }, [revealed]);
 
   function toggle(optionId: string) {
-    if (answered || busy) {
+    if (answered || busy || moving) {
       return;
     }
     setChosen((current) =>
@@ -443,7 +465,13 @@ function Card({
   // on, 1/2/3 grade. Keys aimed at a button, link or text field keep their own meaning.
   useEffect(() => {
     function onKey(event: KeyboardEvent) {
-      if (event.ctrlKey || event.metaKey || event.altKey) {
+      // The navigator (or any sheet) is open: the card behind it takes no keys.
+      if (
+        event.ctrlKey ||
+        event.metaKey ||
+        event.altKey ||
+        document.querySelector('[aria-modal="true"]')
+      ) {
         return;
       }
       const key = event.key.toLowerCase();
@@ -472,13 +500,13 @@ function Card({
           toggle(option.id);
         }
       } else if (key === 'enter') {
-        if (choice && !answered && chosen.length > 0 && !busy) {
+        if (choice && !answered && chosen.length > 0 && !busy && !moving) {
           event.preventDefault();
           onChoose(chosen);
         } else if (answered) {
           event.preventDefault();
           onNext();
-        } else if (!choice && !revealed) {
+        } else if (!choice && !revealed && !moving) {
           event.preventDefault();
           setRevealed(true);
         }
@@ -499,13 +527,14 @@ function Card({
   // Sending: Check stays pressed down until the answer arrives.
   const pressed = `${button} bg-accent text-on-accent translate-x-[2px] translate-y-[2px] shadow-none`;
   const secondary = `${button} transition-[background-color,translate] duration-100 ease-out hover:bg-surface active:translate-y-[2px] active:bg-surface-sunken`;
-  // Skip leaves the question unanswered, to come back to; never after the answer was revealed.
+  // Skip leaves the question unanswered, to come back to. It sits beside Check and Reveal, so it
+  // is gone once the answer is checked or revealed; not while an answer is being sent.
   const skip = (
     <button
       type="button"
       disabled={onSkip === null}
-      aria-disabled={moving}
-      onClick={() => !moving && onSkip?.()}
+      aria-disabled={moving || busy}
+      onClick={() => !moving && !busy && onSkip?.()}
       className={`${secondary} disabled:opacity-50`}
     >
       {m.skip}
@@ -659,7 +688,7 @@ function Card({
             {skip}
             <button
               type="button"
-              onClick={() => setRevealed(true)}
+              onClick={() => !moving && setRevealed(true)}
               className={`${secondary} flex-1`}
             >
               {m.reveal}

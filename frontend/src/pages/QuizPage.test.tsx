@@ -1231,6 +1231,134 @@ describe('Quiz navigator (#124)', () => {
     expect(answerCalls(fetchMock)).toHaveLength(0);
   });
 
+  it('sends no keys to the card behind the open list', async () => {
+    const fetchMock = mockApi({
+      '/api/me': me(),
+      '/api/v1/study/sessions/s1': json(view({})),
+    });
+    const user = userEvent.setup();
+    renderAt('/quiz/s1');
+    await screen.findByText('Which runs containers serverless?');
+    await user.click(screen.getByRole('button', { name: m.questions }));
+    const sheet = await screen.findByRole('dialog');
+    // Opens on where you are.
+    expect(within(sheet).getByRole('button', { current: 'step' })).toHaveFocus();
+    await user.click(within(sheet).getByRole('checkbox'));
+    await user.keyboard('b{Enter}');
+    expect(answerCalls(fetchMock)).toHaveLength(0);
+    expect(fetchMock.mock.calls.some(([u]) => String(u).endsWith('/position'))).toBe(false);
+  });
+
+  it('keeps the counter on the answered question until Next', async () => {
+    mockApi({
+      '/api/me': me(),
+      '/api/v1/study/sessions/s1': json(view({})),
+      'POST /api/v1/study/sessions/s1/answers': json({
+        outcome: 'CORRECT',
+        correctOptionIds: ['o2'],
+        answerMd: null,
+        explanationMd: null,
+        session: view({ answered: 1, correct: 1, current: card }),
+      }),
+    });
+    const user = userEvent.setup();
+    renderAt('/quiz/s1');
+    await screen.findByText('Which runs containers serverless?');
+    expect(screen.getByText(m.progress(1, 2))).toBeInTheDocument();
+    await user.click(screen.getByLabelText('Cloud Run'));
+    await user.click(screen.getByRole('button', { name: m.check }));
+    expect(await screen.findByText(m.correct)).toBeInTheDocument();
+    expect(screen.getByText(m.progress(1, 2))).toBeInTheDocument();
+    expect(screen.getByText(m.stats.correct(1))).toBeInTheDocument();
+    passNextGuard();
+    await user.click(screen.getByRole('button', { name: m.next }));
+    expect(await screen.findByText('What is IAM?')).toBeInTheDocument();
+    expect(screen.getByText(m.progress(2, 2))).toBeInTheDocument();
+  });
+
+  it('goes on with Enter from an answered question, and to the results when all are answered', async () => {
+    mockApi({
+      '/api/me': me(),
+      '/api/v1/questions/q1': json(questionView({ id: 'q1' })),
+      '/api/v1/study/sessions/s1': json(
+        view({
+          total: 2,
+          answered: 2,
+          correct: 0,
+          wrong: 2,
+          position: 0,
+          states: ['WRONG', 'WRONG'],
+          current: single,
+          currentAnswer: {
+            outcome: 'WRONG',
+            selectedOptionIds: ['o1'],
+            grade: null,
+            correctOptionIds: ['o2'],
+            answerMd: null,
+            explanationMd: null,
+          },
+        }),
+      ),
+      'POST /api/v1/study/sessions/s1/finish': json({
+        total: 2,
+        answered: 2,
+        correct: 0,
+        partial: 0,
+        wrong: 2,
+        missedQuestionIds: [],
+        missed: [],
+      }),
+    });
+    const user = userEvent.setup();
+    renderAt('/quiz/s1');
+    await screen.findByText(m.locked);
+    expect(screen.getByRole('button', { name: m.results })).toBeInTheDocument();
+    await user.keyboard('{Enter}');
+    expect(await screen.findByText(m.score(0, 2))).toBeInTheDocument();
+  });
+
+  it('finishes a review now from the list, back to Today', async () => {
+    mockApi({
+      '/api/me': me(),
+      '/api/v1/review/today': json({
+        due: 0,
+        moreDue: 0,
+        newWaiting: 0,
+        moreNew: 0,
+        doneToday: 1,
+        newToday: 0,
+        nextDueAt: null,
+        sessionId: null,
+      }),
+      '/api/v1/study/sessions/s1': json(
+        view({
+          kind: 'REVIEW',
+          answered: 1,
+          position: 1,
+          current: card,
+          states: ['CORRECT', 'UNANSWERED'],
+        }),
+      ),
+      'POST /api/v1/study/sessions/s1/finish': json({
+        total: 2,
+        answered: 1,
+        correct: 1,
+        partial: 0,
+        wrong: 0,
+        missedQuestionIds: [],
+        missed: [],
+      }),
+    });
+    const user = userEvent.setup();
+    renderAt('/quiz/s1');
+    await screen.findByText('What is IAM?');
+    await user.click(screen.getByRole('button', { name: m.questions }));
+    await user.click(
+      within(await screen.findByRole('dialog')).getByRole('button', { name: m.finishNow }),
+    );
+    expect(await screen.findByText(messages.review.doneTitle)).toBeInTheDocument();
+  });
+
   it('finishes now from the list, with the unanswered ones left out', async () => {
     const fetchMock = mockApi({
       '/api/me': me(),
