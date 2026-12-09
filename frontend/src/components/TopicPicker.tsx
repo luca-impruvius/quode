@@ -1,5 +1,5 @@
 import { Search } from 'lucide-react';
-import { useId, useMemo, useState } from 'react';
+import { useId, useMemo, useRef, useState } from 'react';
 import { toggleTopic, type TopicRow } from '../lib/topicTree';
 import { messages } from '../messages';
 import { Sheet } from './Sheet';
@@ -32,6 +32,7 @@ export function TopicPickerSheet({
   onClose: () => void;
 }) {
   const [text, setText] = useState('');
+  const searchBox = useRef<HTMLInputElement>(null);
   const query = fold(text.trim());
   const shown = useMemo(
     () => (query === '' ? rows : rows.filter((row) => fold(row.path).includes(query))),
@@ -51,6 +52,7 @@ export function TopicPickerSheet({
           className="pointer-events-none absolute top-1/2 left-space-3 -translate-y-1/2 text-ink-muted"
         />
         <input
+          ref={searchBox}
           type="search"
           value={text}
           onChange={(event) => setText(event.target.value)}
@@ -63,11 +65,11 @@ export function TopicPickerSheet({
       <div
         className={`-mt-space-2 overflow-y-auto ${rows.length > 8 ? 'h-[50dvh]' : 'max-h-[50dvh]'}`}
       >
-        {shown.length === 0 ? (
-          <p role="status" className="px-space-2 pt-space-3 text-ink-muted">
-            {m.noMatch(text.trim())}
-          </p>
-        ) : (
+        {/* Always there, so screen readers announce the text when it appears. */}
+        <p role="status" className="px-space-2 pt-space-3 text-ink-muted empty:hidden">
+          {shown.length === 0 ? m.noMatch(text.trim()) : ''}
+        </p>
+        {shown.length > 0 && (
           <ul aria-label={m.topics}>
             {shown.map((row) => {
               const by = row.ancestors.find((a) => chosenSet.has(a));
@@ -91,7 +93,11 @@ export function TopicPickerSheet({
         {chosen.length > 0 && (
           <button
             type="button"
-            onClick={() => onChange([])}
+            onClick={() => {
+              onChange([]);
+              // Clear goes away with the choice; focus stays in the sheet.
+              searchBox.current?.focus();
+            }}
             className="h-12 rounded-md border-bold border-outline px-space-4 font-semibold"
           >
             {m.clear}
@@ -100,7 +106,7 @@ export function TopicPickerSheet({
         <button
           type="button"
           onClick={onClose}
-          className="h-12 flex-1 rounded-md border-bold border-outline bg-accent font-bold text-on-accent shadow-pop"
+          className="h-12 flex-1 rounded-md border-bold border-outline bg-accent font-bold text-on-accent shadow-pop active:translate-x-0.5 active:translate-y-0.5 active:shadow-none"
         >
           {m.done(chosen.length)}
         </button>
@@ -124,7 +130,6 @@ function TopicOption({
   onToggle: () => void;
 }) {
   const ids = { name: useId(), count: useId(), where: useId(), note: useId() };
-  const parentPath = row.path.slice(0, -row.name.length - 3);
   const where = flat && row.depth > 0;
   const described = [where ? ids.where : '', includedWith ? ids.note : ''].join(' ').trim();
   return (
@@ -147,7 +152,7 @@ function TopicOption({
         <span className="flex min-w-0 flex-1 flex-col">
           {where && (
             <span id={ids.where} className="type-body-sm text-ink-muted">
-              {parentPath}
+              {row.parentPath}
             </span>
           )}
           <span id={ids.name} className={row.depth === 0 ? 'font-semibold' : ''}>

@@ -128,9 +128,8 @@ export const messages = {
     changeTopics: 'Change topics',
     chooseTopicFirst: 'Choose a topic to start.',
     removeTopic: (path: string) => `Remove ${path}`,
-    // Topics can share questions, so for several the sum is only an upper bound.
-    choiceSize: (n: number, several: boolean) =>
-      `${several ? 'Up to ' : ''}${n} ${n === 1 ? 'question' : 'questions'}`,
+    // An upper bound: topics can share questions, and the counts include drafts, which quizzes skip.
+    choiceSize: (n: number) => `Up to ${n} ${n === 1 ? 'question' : 'questions'}`,
     searchTopics: 'Search topics',
     noMatch: (text: string) => `No topic matches “${text}”.`,
     questions: (n: number) => (n === 1 ? '1 question' : `${n} questions`),

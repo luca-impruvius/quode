@@ -558,8 +558,8 @@ describe('Quizzes tab', () => {
         .getAllByRole('button', { name: /^Remove/ })
         .map((chip) => chip.textContent),
     ).toEqual(['Cloud', 'Languages › Java']);
-    // Topics may share questions, so the sum is an upper bound.
-    expect(within(topicsGroup).getByText(q.choiceSize(32, true))).toBeInTheDocument();
+    // Topics may share questions (and hold drafts), so the sum is an upper bound.
+    expect(within(topicsGroup).getByText(q.choiceSize(32))).toBeInTheDocument();
     await user.click(screen.getByRole('button', { name: q.start }));
     await waitFor(() =>
       expect(bodyOf(fetchMock, '/api/v1/study/sessions')).toMatchObject({
@@ -588,9 +588,16 @@ describe('Quizzes tab', () => {
     expect(option('Collections', 8)).toBeDisabled();
     expect(option('Collections', 8)).toHaveAccessibleDescription(q.includedWith('Languages'));
     expect(option('Java', 20)).toBeDisabled();
+    // Unticking the parent frees its sub-topics; the child it took over stays unchosen.
+    await user.click(option('Languages', 30));
+    expect(option('Java', 20)).toBeEnabled();
+    expect(option('Collections', 8)).toBeEnabled();
+    expect(option('Collections', 8)).not.toBeChecked();
+    expect(screen.getByRole('button', { name: q.done(0) })).toBeInTheDocument();
+    await user.click(option('Languages', 30));
     await user.click(screen.getByRole('button', { name: q.done(1) }));
 
-    expect(screen.getByText(q.choiceSize(30, false))).toBeInTheDocument();
+    expect(screen.getByText(q.choiceSize(30))).toBeInTheDocument();
     await user.click(screen.getByRole('button', { name: q.start }));
     await waitFor(() =>
       expect(bodyOf(fetchMock, '/api/v1/study/sessions')).toMatchObject({ topicIds: ['lang'] }),
@@ -632,12 +639,14 @@ describe('Quizzes tab', () => {
     await pickTopics(user, ['Java', 20], ['Cloud', 12]);
     await user.click(screen.getByRole('button', { name: q.removeTopic('Cloud') }));
     expect(screen.queryByRole('button', { name: q.removeTopic('Cloud') })).not.toBeInTheDocument();
-    expect(screen.getByText(q.choiceSize(20, false))).toBeInTheDocument();
+    expect(screen.getByText(q.choiceSize(20))).toBeInTheDocument();
     // Focus doesn't drop to the page when its chip goes.
     expect(screen.getByRole('button', { name: q.changeTopics })).toHaveFocus();
 
     await user.click(screen.getByRole('button', { name: q.changeTopics }));
     await user.click(screen.getByRole('button', { name: q.clear }));
+    // Clear goes away with the choice; focus stays in the sheet.
+    expect(screen.getByRole('searchbox', { name: q.searchTopics })).toHaveFocus();
     await user.click(screen.getByRole('button', { name: q.done(0) }));
     expect(screen.getByRole('button', { name: q.start })).toBeDisabled();
     expect(screen.getByRole('button', { name: q.chooseTopics })).toBeInTheDocument();

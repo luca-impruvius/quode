@@ -4,6 +4,8 @@ export interface TopicRow extends Topic {
   depth: number;
   /** "Languages › Java". */
   path: string;
+  /** "Languages" for "Languages › Java"; empty for a top-level topic. */
+  parentPath: string;
   /** The topic's ancestors, nearest first. */
   ancestors: string[];
 }
@@ -17,6 +19,7 @@ export function topicRows(topics: Topic[]): TopicRow[] {
       ...topic,
       depth: parent ? parent.depth + 1 : 0,
       path: parent ? `${parent.path} › ${topic.name}` : topic.name,
+      parentPath: parent?.path ?? '',
       ancestors: parent ? [parent.id, ...parent.ancestors] : [],
     };
     byId.set(topic.id, row);

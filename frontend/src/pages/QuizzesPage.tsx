@@ -92,9 +92,7 @@ export function QuizzesPage() {
                     </li>
                   ))}
                 </ul>
-                <p className="text-ink-muted type-body-sm">
-                  {m.choiceSize(size, chosen.length > 1)}
-                </p>
+                <p className="text-ink-muted type-body-sm">{m.choiceSize(size)}</p>
               </>
             )}
             <button
