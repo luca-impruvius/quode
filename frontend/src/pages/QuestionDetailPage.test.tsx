@@ -7,12 +7,43 @@ import { problem, questionView } from '../test/questionFixtures';
 import { me, mockApi, renderAt } from '../test/renderApp';
 
 const d = messages.question;
+const a = messages.askAi;
 
 const reviewOf = (overrides: Partial<QuestionReview> = {}) =>
   Response.json({ enrolled: true, learnNext: false, dueAt: null, isNew: true, ...overrides });
 
 // Today is 25 Nov 2026 in Bucharest (UTC+2); a due day starts at 22:00 UTC the day before.
 const NOW = new Date('2026-11-25T10:00:00Z');
+
+describe('Question detail: Ask AI', () => {
+  it('copies the question as a prompt with its topic, options and explanation', async () => {
+    mockApi({
+      '/api/me': me(),
+      '/api/v1/questions/q1/review': reviewOf(),
+      '/api/v1/questions/q1': Response.json(
+        questionView({
+          type: 'SINGLE_CHOICE',
+          answerMd: null,
+          explanationMd: 'It locks per bucket.',
+          options: [
+            { id: 'o1', textMd: 'HashMap', correct: false },
+            { id: 'o2', textMd: 'ConcurrentHashMap', correct: true },
+          ],
+        }),
+      ),
+    });
+    const user = userEvent.setup();
+    renderAt('/questions/q1');
+
+    await user.click(await screen.findByRole('button', { name: a.copy }));
+
+    const prompt = await navigator.clipboard.readText();
+    expect(prompt).toContain('Topic: Languages › Java › Collections');
+    expect(prompt).toContain('A. HashMap\nB. ConcurrentHashMap (right answer)');
+    expect(prompt).toContain('Explanation from my notes:\nIt locks per bucket.');
+    expect(await screen.findByText(a.copied)).toBeInTheDocument();
+  });
+});
 
 describe('Question detail', () => {
   it('shows the question with rendered Markdown, its topics and facts', async () => {

@@ -3,10 +3,11 @@ import userEvent from '@testing-library/user-event';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import type { QuestionCard, SessionView } from '../api/study';
 import { messages } from '../messages';
-import { topics } from '../test/questionFixtures';
+import { questionView, topics } from '../test/questionFixtures';
 import { me, mockApi, renderAt } from '../test/renderApp';
 
 const m = messages.quiz;
+const a = messages.askAi;
 const q = messages.quizzes;
 
 const single: QuestionCard = {
@@ -73,6 +74,10 @@ const finishedWithMissed = {
     { id: 'q3', promptMd: 'What is a VPC?' },
   ],
 };
+// The results load each missed question for Ask AI.
+const storedMissed = Object.fromEntries(
+  ['q1', 'q2', 'q3'].map((id) => [`/api/v1/questions/${id}`, json(questionView({ id }))]),
+);
 
 describe('Quiz results: Add missed to review', () => {
   it('adds only the missed questions that are out of review', async () => {
@@ -81,6 +86,7 @@ describe('Quiz results: Add missed to review', () => {
       '/api/me': me(),
       '/api/v1/study/sessions/s1': json(view({ total: 3, answered: 3, current: null })),
       'POST /api/v1/study/sessions/s1/finish': json(finishedWithMissed),
+      ...storedMissed,
       ...Object.fromEntries(
         ['q1', 'q2', 'q3'].flatMap((id) => [
           [
@@ -122,6 +128,7 @@ describe('Quiz results: Add missed to review', () => {
       '/api/me': me(),
       '/api/v1/study/sessions/s1': json(view({ total: 3, answered: 3, current: null })),
       'POST /api/v1/study/sessions/s1/finish': json(finishedWithMissed),
+      ...storedMissed,
       '/api/v1/questions/q1/review': json(enrolledReview),
       '/api/v1/questions/q2/review': json(enrolledReview),
       '/api/v1/questions/q3/review': json(enrolledReview),
@@ -146,6 +153,7 @@ describe('Quiz results: Add missed to review', () => {
       '/api/me': me(),
       '/api/v1/study/sessions/s1': json(view({ total: 3, answered: 3, current: null })),
       'POST /api/v1/study/sessions/s1/finish': json(finishedWithMissed),
+      ...storedMissed,
       '/api/v1/questions/q1/review': json(removedReview),
       '/api/v1/questions/q2/review': json(enrolledReview),
       '/api/v1/questions/q3/review': json(enrolledReview),
@@ -161,6 +169,104 @@ describe('Quiz results: Add missed to review', () => {
 
     expect(await screen.findByRole('alert')).toHaveTextContent(messages.errors.reference('abcdef'));
     expect(screen.getByRole('button', { name: m.addMissed(1) })).toBeInTheDocument();
+  });
+});
+
+describe('Quiz: Ask AI', () => {
+  it('offers the prompt only once checked, with my choice, the right answer and the topic', async () => {
+    // The stored question (for the topic) arrives only after the click: the copy waits for it.
+    let stored: (response: Response) => void = () => undefined;
+    mockApi({
+      '/api/me': me(),
+      '/api/v1/study/sessions/s1': json(view({})),
+      'POST /api/v1/study/sessions/s1/answers': json({
+        outcome: 'WRONG',
+        correctOptionIds: ['o2'],
+        answerMd: null,
+        explanationMd: 'No cluster to run.',
+        session: view({ answered: 1, current: card }),
+      }),
+      '/api/v1/questions/q1': () => new Promise<Response>((resolve) => (stored = resolve)),
+    });
+    const user = userEvent.setup();
+    renderAt('/quiz/s1');
+    await navigator.clipboard.writeText('before');
+
+    await user.click(await screen.findByRole('radio', { name: 'GKE' }));
+    // Before Check it would give the answer away.
+    expect(screen.queryByRole('button', { name: a.copy })).not.toBeInTheDocument();
+    await user.click(screen.getByRole('button', { name: m.check }));
+    // Focus still goes to Next, the main way on.
+    expect(await screen.findByRole('button', { name: m.next })).toHaveFocus();
+
+    await user.click(screen.getByRole('button', { name: a.copy }));
+    expect(await navigator.clipboard.readText()).toBe('before');
+    stored(Response.json(questionView({ id: 'q1', type: 'SINGLE_CHOICE' })));
+
+    await waitFor(async () =>
+      expect(await navigator.clipboard.readText()).toContain(
+        'Topic: Languages › Java › Collections',
+      ),
+    );
+    const prompt = await navigator.clipboard.readText();
+    expect(prompt).toContain('Question:\nWhich runs containers serverless?');
+    expect(prompt).toContain('A. GKE (my choice)\nB. Cloud Run (right answer)');
+    expect(prompt).toContain('No cluster to run.');
+    expect(screen.getByText(a.copied)).toBeInTheDocument();
+  });
+
+  it('offers it on a revealed card, without its topic if the question cannot load', async () => {
+    mockApi({
+      '/api/me': me(),
+      '/api/v1/study/sessions/s1': json(view({ answered: 1, current: card })),
+      '/api/v1/questions/q2': () => Response.json({ status: 500 }, { status: 500 }),
+    });
+    const user = userEvent.setup();
+    renderAt('/quiz/s1');
+
+    await user.click(await screen.findByRole('button', { name: m.reveal }));
+    await user.click(screen.getByRole('button', { name: a.copy }));
+
+    expect(await navigator.clipboard.readText()).toBe(
+      [
+        'Explain this question and its answer to me.',
+        'Question:\nWhat is IAM?',
+        'Answer:\nAccess control.',
+        'Explanation from my notes:\nWho can do what.',
+      ].join('\n\n'),
+    );
+  });
+
+  it('offers it for each missed question in the results, built from the stored question', async () => {
+    mockApi({
+      '/api/me': me(),
+      '/api/v1/study/sessions/s1': json(view({ total: 3, answered: 3, current: null })),
+      'POST /api/v1/study/sessions/s1/finish': json(finishedWithMissed),
+      ...storedMissed,
+      '/api/v1/questions/q1/review': json(enrolledReview),
+      '/api/v1/questions/q2/review': json(enrolledReview),
+      '/api/v1/questions/q3/review': json(enrolledReview),
+      '/api/v1/questions/q2': json(
+        questionView({ id: 'q2', promptMd: 'What is IAM?', answerMd: 'Access control.' }),
+      ),
+    });
+    const user = userEvent.setup();
+    renderAt('/quiz/s1');
+
+    await screen.findByRole('heading', { name: m.missedTitle });
+    const buttons = screen.getAllByRole('button', { name: a.copy });
+    expect(buttons).toHaveLength(3);
+    // Each says which question it copies.
+    expect(buttons[1]).toHaveAccessibleDescription(`${a.copyHint} What is IAM?`);
+
+    await user.click(buttons[1] as HTMLElement);
+
+    await waitFor(async () =>
+      expect(await navigator.clipboard.readText()).toContain('Answer:\nAccess control.'),
+    );
+    expect(await navigator.clipboard.readText()).toContain(
+      'Topic: Languages › Java › Collections\n\nQuestion:\nWhat is IAM?',
+    );
   });
 });
 

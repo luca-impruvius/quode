@@ -133,8 +133,10 @@ describe('Desktop layout', () => {
       'href',
       '/questions/q1/edit',
     );
-    expect(within(panel).getByRole('status')).toHaveTextContent(
-      messages.question.showing(question.promptMd),
+    // The panel's own live region (Ask AI has another).
+    expect(within(panel).getByText(messages.question.showing(question.promptMd))).toHaveAttribute(
+      'role',
+      'status',
     );
     expect(screen.getByRole('link', { name: /HashMap/ })).toHaveAttribute('aria-current', 'true');
   });
