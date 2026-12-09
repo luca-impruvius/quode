@@ -237,11 +237,44 @@ class StudyApiTests {
     String session = fromGcp();
     grade(session, "What is IAM?", "GOT_IT").andExpect(status().isConflict());
     choose(session, "Serverless containers?", "Cloud Run").andExpect(status().isOk());
-    choose(session, "Serverless containers?", "Cloud Run").andExpect(status().isConflict());
+    choose(session, "Serverless containers?", "GKE").andExpect(status().isConflict());
 
     finish(session).andExpect(status().isOk());
     choose(session, "Managed databases?", "Cloud SQL").andExpect(status().isConflict());
     finish(session).andExpect(jsonPath("$.answered").value(1));
+  }
+
+  @Test
+  void resendingTheLastAnswerReplaysItsResultWithoutCountingItTwice() throws Exception {
+    // The first response was lost (proxy error, reset); the retry still gets the feedback.
+    String session = fromGcp();
+    choose(session, "Serverless containers?", "GKE").andExpect(status().isOk());
+    choose(session, "Serverless containers?", "GKE")
+        .andExpect(status().isOk())
+        .andExpect(jsonPath("$.outcome").value("WRONG"))
+        .andExpect(jsonPath("$.correctOptionIds[0]").value(option("Cloud Run").toString()))
+        .andExpect(jsonPath("$.session.answered").value(1))
+        .andExpect(jsonPath("$.session.current.promptMd").value("Managed databases?"));
+    choose(session, "Managed databases?", "Cloud SQL", "Spanner").andExpect(status().isOk());
+    choose(session, "Managed databases?", "Spanner", "Cloud SQL")
+        .andExpect(status().isOk())
+        .andExpect(jsonPath("$.outcome").value("CORRECT"));
+    grade(session, "What is IAM?", "PARTIAL").andExpect(status().isOk());
+    grade(session, "What is IAM?", "partial")
+        .andExpect(status().isOk())
+        .andExpect(jsonPath("$.outcome").value("PARTIAL"))
+        .andExpect(jsonPath("$.session.current").doesNotExist());
+
+    assertThat(
+            jdbc.queryForObject(
+                "select count(*) from attempt where session_id = ?::uuid", Integer.class, session))
+        .isEqualTo(3);
+    assertThat(events.stream(AttemptRecorded.class)).hasSize(3);
+    // Only the last answer replays; an older one, a different one or one after finish doesn't.
+    choose(session, "Serverless containers?", "GKE").andExpect(status().isConflict());
+    grade(session, "What is IAM?", "GOT_IT").andExpect(status().isConflict());
+    finish(session).andExpect(status().isOk());
+    grade(session, "What is IAM?", "PARTIAL").andExpect(status().isConflict());
   }
 
   @Test

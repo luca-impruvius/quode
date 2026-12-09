@@ -208,9 +208,15 @@ class StudyService {
     if (session.finishedAt() != null) {
       throw new ConflictException(FINISHED);
     }
-    if (session.currentIndex() >= session.order().size()
-        || input.questionId() == null
-        || !session.order().get(session.currentIndex()).equals(input.questionId())) {
+    boolean current =
+        session.currentIndex() < session.order().size()
+            && input.questionId() != null
+            && session.order().get(session.currentIndex()).equals(input.questionId());
+    boolean last =
+        session.currentIndex() > 0
+            && input.questionId() != null
+            && session.order().get(session.currentIndex() - 1).equals(input.questionId());
+    if (!current && !last) {
       throw new ConflictException(OUT_OF_ORDER);
     }
     StudyQuestion question =
@@ -219,6 +225,14 @@ class StudyService {
       throw new NotFoundException(NOT_FOUND);
     }
     Graded graded = grade(question, input);
+    if (!current) {
+      // A retry whose first response was lost: replay the same answer's result, count it once.
+      // A different answer (another tab) still conflicts.
+      if (!graded.equals(lastAttempt(id, question.id()))) {
+        throw new ConflictException(OUT_OF_ORDER);
+      }
+      return result(ownerId, id, question, graded.outcome());
+    }
     Timestamp answeredAt =
         jdbc.queryForObject(
             "insert into attempt (session_id, owner_id, question_id, outcome, given_answer,"
@@ -237,17 +251,38 @@ class StudyService {
     events.publishEvent(
         new AttemptRecorded(
             ownerId, id, session.kind(), question.id(), graded.outcome(), answeredAt.toInstant()));
+    return result(ownerId, id, question, graded.outcome());
+  }
+
+  private AnswerResult result(UUID ownerId, UUID id, StudyQuestion question, String outcome) {
     List<UUID> correct =
         question.options().stream()
             .filter(StudyQuestion.Option::correct)
             .map(StudyQuestion.Option::id)
             .toList();
     return new AnswerResult(
-        graded.outcome(),
+        outcome,
         correct,
         question.answerMd(),
         question.explanationMd(),
         view(ownerId, find(ownerId, id, false)));
+  }
+
+  private Graded lastAttempt(UUID sessionId, UUID questionId) {
+    return jdbc
+        .query(
+            "select outcome, given_answer, graded_by from attempt"
+                + " where session_id = :session and question_id = :question"
+                + " order by answered_at desc, id desc limit 1",
+            new MapSqlParameterSource("session", sessionId).addValue("question", questionId),
+            (rs, n) ->
+                new Graded(
+                    rs.getString("outcome"),
+                    rs.getString("given_answer"),
+                    rs.getString("graded_by")))
+        .stream()
+        .findFirst()
+        .orElse(null);
   }
 
   @Transactional
