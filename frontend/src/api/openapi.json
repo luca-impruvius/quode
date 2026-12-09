@@ -683,6 +683,43 @@
         "tags" : [ "study-controller" ]
       }
     },
+    "/v1/study/sessions/{id}/position" : {
+      "put" : {
+        "operationId" : "moveSession",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "id",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/MoveTo"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/SessionView"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "study-controller" ]
+      }
+    },
     "/v1/topics" : {
       "get" : {
         "operationId" : "list",
@@ -1246,6 +1283,15 @@
         },
         "required" : [ "id", "promptMd" ]
       },
+      "MoveTo" : {
+        "type" : "object",
+        "properties" : {
+          "position" : {
+            "type" : "integer",
+            "format" : "int32"
+          }
+        }
+      },
       "MoveTopic" : {
         "type" : "object",
         "properties" : {
@@ -1521,6 +1567,13 @@
               "type" : "null"
             } ]
           },
+          "currentAnswer" : {
+            "anyOf" : [ {
+              "$ref" : "#/components/schemas/StoredAnswer"
+            }, {
+              "type" : "null"
+            } ]
+          },
           "finishedAt" : {
             "type" : [ "string", "null" ],
             "format" : "date-time"
@@ -1532,12 +1585,30 @@
           "kind" : {
             "type" : "string"
           },
+          "partial" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "position" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "states" : {
+            "type" : "array",
+            "items" : {
+              "type" : "string"
+            }
+          },
           "total" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "wrong" : {
             "type" : "integer",
             "format" : "int32"
           }
         },
-        "required" : [ "answered", "correct", "current", "finishedAt", "id", "kind", "total" ]
+        "required" : [ "answered", "correct", "current", "currentAnswer", "finishedAt", "id", "kind", "partial", "position", "states", "total", "wrong" ]
       },
       "Settings" : {
         "type" : "object",
@@ -1601,6 +1672,38 @@
             }
           }
         }
+      },
+      "StoredAnswer" : {
+        "type" : "object",
+        "properties" : {
+          "answerMd" : {
+            "type" : [ "string", "null" ]
+          },
+          "correctOptionIds" : {
+            "type" : "array",
+            "items" : {
+              "type" : "string",
+              "format" : "uuid"
+            }
+          },
+          "explanationMd" : {
+            "type" : [ "string", "null" ]
+          },
+          "grade" : {
+            "type" : [ "string", "null" ]
+          },
+          "outcome" : {
+            "type" : "string"
+          },
+          "selectedOptionIds" : {
+            "type" : "array",
+            "items" : {
+              "type" : "string",
+              "format" : "uuid"
+            }
+          }
+        },
+        "required" : [ "answerMd", "correctOptionIds", "explanationMd", "grade", "outcome", "selectedOptionIds" ]
       },
       "TopicItem" : {
         "type" : "object",

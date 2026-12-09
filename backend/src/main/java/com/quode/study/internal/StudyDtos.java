@@ -44,8 +44,11 @@ final class StudyDtos {
   record CardOption(UUID id, String textMd) {}
 
   /**
-   * A session's progress. {@code current} is the next question to answer, null once every question
-   * is answered.
+   * A session's progress. {@code position} is where you are in the order; {@code current} is the
+   * question there, null once every question is answered and nothing moved back. {@code
+   * currentAnswer} is your stored answer to it when it is answered already (read-only). {@code
+   * states} has one entry per question in order: UNANSWERED, SKIPPED (unanswered, passed over),
+   * CORRECT, PARTIAL or WRONG.
    */
   record SessionView(
       UUID id,
@@ -53,8 +56,28 @@ final class StudyDtos {
       int total,
       int answered,
       int correct,
+      int partial,
+      int wrong,
+      int position,
+      List<String> states,
       @Schema(types = {"object", "null"}) QuestionCard current,
+      @Schema(types = {"object", "null"}) StoredAnswer currentAnswer,
       @Schema(types = {"string", "null"}) Instant finishedAt) {}
+
+  /**
+   * An answer given earlier in this session, with its feedback: {@code selectedOptionIds} for
+   * choice questions, {@code grade} for self-graded ones.
+   */
+  record StoredAnswer(
+      String outcome,
+      List<UUID> selectedOptionIds,
+      @Schema(types = {"string", "null"}) String grade,
+      List<UUID> correctOptionIds,
+      @Schema(types = {"string", "null"}) String answerMd,
+      @Schema(types = {"string", "null"}) String explanationMd) {}
+
+  /** Where to go in the session's order: 0 to total − 1. */
+  record MoveTo(Integer position) {}
 
   /**
    * An answer: {@code selectedOptionIds} for choice questions, {@code grade} (GOT_IT, PARTIAL,

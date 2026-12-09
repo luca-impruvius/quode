@@ -12,9 +12,11 @@ import com.quode.study.internal.StudyDtos.AnswerResult;
 import com.quode.study.internal.StudyDtos.CardOption;
 import com.quode.study.internal.StudyDtos.FinishResult;
 import com.quode.study.internal.StudyDtos.MissedQuestion;
+import com.quode.study.internal.StudyDtos.MoveTo;
 import com.quode.study.internal.StudyDtos.QuestionCard;
 import com.quode.study.internal.StudyDtos.SessionView;
 import com.quode.study.internal.StudyDtos.StartSession;
+import com.quode.study.internal.StudyDtos.StoredAnswer;
 import java.sql.Array;
 import java.sql.PreparedStatement;
 import java.sql.ResultSet;
@@ -42,8 +44,10 @@ import org.springframework.web.server.ResponseStatusException;
 
 /**
  * Study sessions: quick quizzes (ADHOC, docs/specs/M2-exam-prep-mvp.md) and daily reviews (REVIEW,
- * docs/specs/M3-daily-review.md). A session snapshots its question order, takes one answer per
- * question in that order, and can be resumed. Every method is per owner.
+ * docs/specs/M3-daily-review.md). A session snapshots its question order and takes one answer per
+ * question, in any order: you can skip ahead and come back. An answered question is locked. The
+ * position (column current_index) is where you are, so the session resumes there. Every method is
+ * per owner.
  */
 @Service
 class StudyService {
@@ -56,8 +60,11 @@ class StudyService {
       "Start a quiz with 1–100 topicIds or questionIds, count 1–2,000 or none for all (up to"
           + " 2,000), mode ALL, UNSEEN or MISSED.";
   static final String NONE_MATCH = "No questions to study here yet.";
-  static final String OUT_OF_ORDER =
-      "This isn't the question the quiz is on. Reload to continue where it is.";
+  static final String NOT_IN_SESSION =
+      "This question isn't part of this session. Reload to continue where it is.";
+  static final String ALREADY_ANSWERED =
+      "You've answered this question already; an answer can't be changed. Reload to see it.";
+  static final String BAD_POSITION = "Go to a question of this session: 0 to total − 1.";
   static final String FINISHED = "This quiz is finished.";
   static final String CHOICE_NEEDS_OPTIONS = "Choose your options; choice questions are graded.";
   static final String UNKNOWN_OPTION = "One of the chosen options isn't part of this question.";
@@ -208,15 +215,9 @@ class StudyService {
     if (session.finishedAt() != null) {
       throw new ConflictException(FINISHED);
     }
-    if (input.questionId() == null) {
-      throw new ConflictException(OUT_OF_ORDER);
-    }
-    int index = session.currentIndex();
-    boolean current =
-        index < session.order().size() && session.order().get(index).equals(input.questionId());
-    boolean last = index > 0 && session.order().get(index - 1).equals(input.questionId());
-    if (!current && !last) {
-      throw new ConflictException(OUT_OF_ORDER);
+    int index = input.questionId() == null ? -1 : session.order().indexOf(input.questionId());
+    if (index < 0) {
+      throw new ConflictException(NOT_IN_SESSION);
     }
     StudyQuestion question =
         catalog.find(ownerId, List.of(input.questionId())).get(input.questionId());
@@ -224,14 +225,12 @@ class StudyService {
       throw new NotFoundException(NOT_FOUND);
     }
     Graded graded = grade(question, input);
-    if (!current) {
-      // A retry whose first response was lost: the same answer gets its stored result back and
-      // is counted once. A different answer (another tab) still conflicts.
-      Graded stored = storedAttempt(id, question.id());
-      if (stored == null
-          || !graded.given().equals(stored.given())
-          || !graded.by().equals(stored.by())) {
-        throw new ConflictException(OUT_OF_ORDER);
+    Graded stored = storedAttempt(id, question.id());
+    if (stored != null) {
+      // Answered already: locked. The same answer again is a retry whose first response was lost:
+      // it gets its stored result back and is counted once. A different one is refused.
+      if (!graded.given().equals(stored.given()) || !graded.by().equals(stored.by())) {
+        throw new ConflictException(ALREADY_ANSWERED);
       }
       return result(ownerId, id, question, stored.outcome());
     }
@@ -247,9 +246,21 @@ class StudyService {
                 .addValue("given", graded.given())
                 .addValue("by", graded.by()),
             Timestamp.class);
+    // On to the next unanswered question after this one, wrapping round to the skipped ones; past
+    // the end once every question is answered.
+    Map<UUID, String> outcomes = outcomes(id);
+    int size = session.order().size();
+    int next = size;
+    for (int step = 1; step <= size; step++) {
+      int i = (index + step) % size;
+      if (!outcomes.containsKey(session.order().get(i))) {
+        next = i;
+        break;
+      }
+    }
     jdbc.update(
-        "update study_session set current_index = current_index + 1 where id = :id",
-        new MapSqlParameterSource("id", id));
+        "update study_session set current_index = :next where id = :id",
+        new MapSqlParameterSource("id", id).addValue("next", next));
     events.publishEvent(
         new AttemptRecorded(
             ownerId, id, session.kind(), question.id(), graded.outcome(), answeredAt.toInstant()));
@@ -268,6 +279,22 @@ class StudyService {
         question.answerMd(),
         question.explanationMd(),
         view(ownerId, find(ownerId, id, false)));
+  }
+
+  @Transactional
+  SessionView move(UUID ownerId, UUID id, MoveTo input) {
+    Session session = find(ownerId, id, true);
+    if (session.finishedAt() != null) {
+      throw new ConflictException(FINISHED);
+    }
+    Integer to = input.position();
+    if (to == null || to < 0 || to >= session.order().size()) {
+      throw new ResponseStatusException(HttpStatus.BAD_REQUEST, BAD_POSITION);
+    }
+    jdbc.update(
+        "update study_session set current_index = :to where id = :id",
+        new MapSqlParameterSource("id", id).addValue("to", to));
+    return view(ownerId, find(ownerId, id, false));
   }
 
   // At most one: an attempt is unique per session and question.
@@ -436,11 +463,37 @@ class StudyService {
 
   private SessionView view(UUID ownerId, Session session) {
     Map<UUID, String> outcomes = outcomes(session.id());
-    int correct = (int) outcomes.values().stream().filter("CORRECT"::equals).count();
+    List<UUID> order = session.order();
+    int position = session.currentIndex();
+    // Skipped: unanswered, with a later question answered or where you are now.
+    int furthest = position;
+    for (int i = 0; i < order.size(); i++) {
+      if (outcomes.containsKey(order.get(i))) {
+        furthest = Math.max(furthest, i);
+      }
+    }
+    List<String> states = new ArrayList<>(order.size());
+    int correct = 0;
+    int partial = 0;
+    int wrong = 0;
+    for (int i = 0; i < order.size(); i++) {
+      String outcome = outcomes.get(order.get(i));
+      if (outcome == null) {
+        states.add(i < furthest ? "SKIPPED" : "UNANSWERED");
+        continue;
+      }
+      states.add(outcome);
+      switch (outcome) {
+        case "CORRECT" -> correct++;
+        case "PARTIAL" -> partial++;
+        default -> wrong++;
+      }
+    }
     QuestionCard current = null;
-    if (session.currentIndex() < session.order().size()) {
-      UUID next = session.order().get(session.currentIndex());
-      StudyQuestion q = catalog.find(ownerId, List.of(next)).get(next);
+    StoredAnswer currentAnswer = null;
+    if (position < order.size()) {
+      UUID here = order.get(position);
+      StudyQuestion q = catalog.find(ownerId, List.of(here)).get(here);
       if (q != null) {
         current =
             new QuestionCard(
@@ -450,16 +503,49 @@ class StudyService {
                 q.options().stream().map(o -> new CardOption(o.id(), o.textMd())).toList(),
                 q.type().isChoice() ? null : q.answerMd(),
                 q.type().isChoice() ? null : q.explanationMd());
+        if (outcomes.containsKey(here)) {
+          currentAnswer = storedAnswer(q, storedAttempt(session.id(), here));
+        }
       }
     }
     return new SessionView(
         session.id(),
         session.kind(),
-        session.order().size(),
+        order.size(),
         outcomes.size(),
         correct,
+        partial,
+        wrong,
+        position,
+        states,
         current,
+        currentAnswer,
         session.finishedAt());
+  }
+
+  // given_answer is the JSON written by grade(): ["id",...] for choices, "GRADE" for the rest. The
+  // feedback follows the question as it is now (edited mid-quiz, rule 8); the outcome is the stored
+  // one, and a chosen option since removed simply isn't shown.
+  private static StoredAnswer storedAnswer(StudyQuestion question, Graded stored) {
+    String given = stored.given() == null ? "null" : stored.given();
+    List<UUID> selected = new ArrayList<>();
+    String grade = null;
+    if (given.startsWith("[")) {
+      for (String part : given.replaceAll("[\\[\\]\"\\s]", "").split(",")) {
+        if (!part.isEmpty()) {
+          selected.add(UUID.fromString(part));
+        }
+      }
+    } else if (given.startsWith("\"")) {
+      grade = given.replace("\"", "");
+    }
+    List<UUID> correct =
+        question.options().stream()
+            .filter(StudyQuestion.Option::correct)
+            .map(StudyQuestion.Option::id)
+            .toList();
+    return new StoredAnswer(
+        stored.outcome(), selected, grade, correct, question.answerMd(), question.explanationMd());
   }
 
   private static Mode parse(String mode) {

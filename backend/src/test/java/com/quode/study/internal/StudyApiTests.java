@@ -5,6 +5,7 @@ import static org.springframework.security.test.web.servlet.request.SecurityMock
 import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.oidcLogin;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
@@ -233,19 +234,135 @@ class StudyApiTests {
   }
 
   @Test
-  void answersMustFollowTheOrderAndStopWhenFinished() throws Exception {
+  void answersComeInAnyOrderButAnAnsweredQuestionIsLockedAndFinishStopsThem() throws Exception {
     String session = fromGcp();
-    grade(session, "What is IAM?", "GOT_IT").andExpect(status().isConflict());
-    choose(session, "Serverless containers?", "Cloud Run").andExpect(status().isOk());
-    choose(session, "Serverless containers?", "GKE").andExpect(status().isConflict());
+    send(
+            post("/api/v1/study/sessions/" + session + "/answers"),
+            me(),
+            "{\"questionId\":\"%s\",\"grade\":\"GOT_IT\"}".formatted(UUID.randomUUID()))
+        .andExpect(status().isConflict());
+    // Answered from another device while this one is on the first: on to the one after it,
+    // wrapping round.
+    grade(session, "What is IAM?", "GOT_IT")
+        .andExpect(status().isOk())
+        .andExpect(jsonPath("$.session.position").value(0));
+    choose(session, "Serverless containers?", "Cloud Run")
+        .andExpect(status().isOk())
+        .andExpect(jsonPath("$.session.position").value(1));
+    move(session, 2).andExpect(status().isOk());
+    // A replay leaves the position where it is.
+    grade(session, "What is IAM?", "GOT_IT")
+        .andExpect(status().isOk())
+        .andExpect(jsonPath("$.session.position").value(2));
+    choose(session, "Serverless containers?", "GKE")
+        .andExpect(status().isConflict())
+        .andExpect(jsonPath("$.detail").value(StudyService.ALREADY_ANSWERED));
+    grade(session, "What is IAM?", "MISSED").andExpect(status().isConflict());
 
     finish(session).andExpect(status().isOk());
     choose(session, "Managed databases?", "Cloud SQL").andExpect(status().isConflict());
-    finish(session).andExpect(jsonPath("$.answered").value(1));
+    move(session, 1).andExpect(status().isConflict());
+    finish(session).andExpect(jsonPath("$.answered").value(2));
+    assertThat(
+            jdbc.queryForList(
+                "select outcome from attempt where session_id = ?::uuid order by answered_at, id",
+                String.class,
+                session))
+        .containsExactly("CORRECT", "CORRECT");
+  }
+
+  private ResultActions move(String session, Object position) throws Exception {
+    return send(
+        put("/api/v1/study/sessions/" + session + "/position"),
+        me(),
+        "{\"position\":" + position + "}");
+  }
+
+  private ResultActions view(String session) throws Exception {
+    return mvc.perform(get("/api/v1/study/sessions/" + session).contextPath("/api").with(me()));
   }
 
   @Test
-  void resendingTheLastAnswerReplaysItsResultWithoutCountingItTwice() throws Exception {
+  void skippingMovesOnAndTheSessionShowsEachQuestionsStateAndTheCounts() throws Exception {
+    String session = fromGcp();
+    view(session)
+        .andExpect(jsonPath("$.position").value(0))
+        .andExpect(jsonPath("$.states[0]").value("UNANSWERED"))
+        .andExpect(jsonPath("$.partial").value(0))
+        .andExpect(jsonPath("$.wrong").value(0))
+        .andExpect(jsonPath("$.currentAnswer").value(org.hamcrest.Matchers.nullValue()));
+
+    // Skip the first; answer the second and the third.
+    move(session, 1)
+        .andExpect(status().isOk())
+        .andExpect(jsonPath("$.position").value(1))
+        .andExpect(jsonPath("$.current.promptMd").value("Managed databases?"))
+        .andExpect(jsonPath("$.states[0]").value("SKIPPED"))
+        .andExpect(jsonPath("$.states[2]").value("UNANSWERED"));
+    choose(session, "Managed databases?", "Cloud SQL")
+        .andExpect(jsonPath("$.session.position").value(2))
+        .andExpect(jsonPath("$.session.current.promptMd").value("What is IAM?"));
+    // The last one wraps round to the skipped question.
+    grade(session, "What is IAM?", "PARTIAL")
+        .andExpect(jsonPath("$.session.position").value(0))
+        .andExpect(jsonPath("$.session.current.promptMd").value("Serverless containers?"))
+        .andExpect(jsonPath("$.session.answered").value(2))
+        .andExpect(jsonPath("$.session.correct").value(0))
+        .andExpect(jsonPath("$.session.partial").value(1))
+        .andExpect(jsonPath("$.session.wrong").value(1))
+        .andExpect(jsonPath("$.session.states[0]").value("SKIPPED"))
+        .andExpect(jsonPath("$.session.states[1]").value("WRONG"))
+        .andExpect(jsonPath("$.session.states[2]").value("PARTIAL"));
+    // Resumes where you are.
+    view(session).andExpect(jsonPath("$.position").value(0));
+    choose(session, "Serverless containers?", "Cloud Run")
+        .andExpect(jsonPath("$.session.position").value(3))
+        .andExpect(jsonPath("$.session.current").value(org.hamcrest.Matchers.nullValue()))
+        .andExpect(jsonPath("$.session.states[0]").value("CORRECT"));
+  }
+
+  @Test
+  void goingBackToAnAnsweredQuestionShowsTheAnswerAndItsFeedbackReadOnly() throws Exception {
+    String session = fromGcp();
+    choose(session, "Serverless containers?", "GKE");
+    choose(session, "Managed databases?", "Cloud SQL", "Spanner");
+    grade(session, "What is IAM?", "PARTIAL");
+
+    move(session, 0)
+        .andExpect(jsonPath("$.current.promptMd").value("Serverless containers?"))
+        .andExpect(jsonPath("$.current.answerMd").value(org.hamcrest.Matchers.nullValue()))
+        .andExpect(jsonPath("$.currentAnswer.outcome").value("WRONG"))
+        .andExpect(jsonPath("$.currentAnswer.selectedOptionIds[0]").value(option("GKE").toString()))
+        .andExpect(
+            jsonPath("$.currentAnswer.correctOptionIds[0]").value(option("Cloud Run").toString()))
+        .andExpect(jsonPath("$.currentAnswer.explanationMd").value("No cluster."))
+        .andExpect(jsonPath("$.currentAnswer.grade").value(org.hamcrest.Matchers.nullValue()));
+    move(session, 1).andExpect(jsonPath("$.currentAnswer.selectedOptionIds.length()").value(2));
+    move(session, 2)
+        .andExpect(jsonPath("$.currentAnswer.outcome").value("PARTIAL"))
+        .andExpect(jsonPath("$.currentAnswer.grade").value("PARTIAL"))
+        .andExpect(jsonPath("$.currentAnswer.answerMd").value("Access control."))
+        .andExpect(jsonPath("$.currentAnswer.selectedOptionIds.length()").value(0));
+    // Still locked; the same answer replays.
+    choose(session, "Serverless containers?", "Cloud Run").andExpect(status().isConflict());
+    choose(session, "Serverless containers?", "GKE")
+        .andExpect(status().isOk())
+        .andExpect(jsonPath("$.outcome").value("WRONG"));
+    assertThat(events.stream(AttemptRecorded.class)).hasSize(3);
+  }
+
+  @Test
+  void movingNeedsAPositionInTheSession() throws Exception {
+    String session = fromGcp();
+    for (Object bad : List.of(-1, 3, "null")) {
+      move(session, bad).andExpect(status().isBadRequest());
+    }
+    send(put("/api/v1/study/sessions/" + session + "/position"), other(), "{\"position\":1}")
+        .andExpect(status().isNotFound());
+  }
+
+  @Test
+  void resendingAnAnswerReplaysItsResultWithoutCountingItTwice() throws Exception {
     // The first response was lost (proxy error, reset); the retry still gets the feedback.
     String session = fromGcp();
     choose(session, "Serverless containers?", "GKE").andExpect(status().isOk());
@@ -272,9 +389,11 @@ class StudyApiTests {
                 "select count(*) from attempt where session_id = ?::uuid", Integer.class, session))
         .isEqualTo(3);
     assertThat(events.stream(AttemptRecorded.class)).hasSize(3);
-    // Only the last answer replays; an older one, a different one or one after finish doesn't.
-    choose(session, "Serverless containers?", "GKE").andExpect(status().isConflict());
+    // Any answered question replays the same answer; a different one or one after finish doesn't.
+    choose(session, "Serverless containers?", "GKE").andExpect(status().isOk());
+    choose(session, "Serverless containers?", "Cloud Run").andExpect(status().isConflict());
     grade(session, "What is IAM?", "GOT_IT").andExpect(status().isConflict());
+    assertThat(events.stream(AttemptRecorded.class)).hasSize(3);
     finish(session).andExpect(status().isOk());
     grade(session, "What is IAM?", "PARTIAL").andExpect(status().isConflict());
   }
@@ -379,7 +498,7 @@ class StudyApiTests {
   void eachAnswerPublishesAttemptRecorded() throws Exception {
     String session = fromGcp();
     choose(session, "Serverless containers?", "GKE");
-    grade(session, "What is IAM?", "GOT_IT").andExpect(status().isConflict());
+    choose(session, "Serverless containers?", "Cloud Run").andExpect(status().isConflict());
 
     // answeredAt is the stored attempt's own time, so the event and the row agree.
     java.time.Instant answeredAt =
