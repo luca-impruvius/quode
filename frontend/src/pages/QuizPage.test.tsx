@@ -203,6 +203,53 @@ describe('Quiz results: Add missed to review', () => {
 });
 
 describe('Quiz: Ask AI', () => {
+  it('offers a hint before answering: no right answer, and the stored question is not loaded', async () => {
+    const fetchMock = mockApi({
+      '/api/me': me(),
+      '/api/v1/study/sessions/s1': json(view({})),
+    });
+    const user = userEvent.setup();
+    renderAt('/quiz/s1');
+
+    const hint = await screen.findByRole('button', { name: a.hintCopy });
+    expect(hint).toHaveAccessibleDescription(a.hintCopyHint);
+    await user.click(hint);
+
+    await waitFor(async () =>
+      expect(await navigator.clipboard.readText()).toContain('give me a hint'),
+    );
+    const prompt = await navigator.clipboard.readText();
+    expect(prompt).toContain("Don't tell me which option is right");
+    expect(prompt).toContain('Question:\nWhich runs containers serverless?');
+    expect(prompt).toContain('Options:\nA. GKE\nB. Cloud Run');
+    expect(prompt).not.toContain(a.prompt.right);
+    expect(screen.getByText(a.copied)).toBeInTheDocument();
+    // The stored question carries the right answers: not fetched before the answer.
+    expect(fetchMock.mock.calls.some(([u]) => String(u).includes('/api/v1/questions/'))).toBe(
+      false,
+    );
+  });
+
+  it('offers a hint on a card before Reveal, without its answer', async () => {
+    mockApi({
+      '/api/me': me(),
+      '/api/v1/study/sessions/s1': json(view({ answered: 1, current: card })),
+    });
+    const user = userEvent.setup();
+    renderAt('/quiz/s1');
+
+    await user.click(await screen.findByRole('button', { name: a.hintCopy }));
+
+    await waitFor(async () =>
+      expect(await navigator.clipboard.readText()).toBe(
+        [
+          "Help me understand this question before I answer it: explain what it asks and the concepts behind it, and give me a hint. Don't give me the answer.",
+          'Question:\nWhat is IAM?',
+        ].join('\n\n'),
+      ),
+    );
+  });
+
   it('offers the prompt only once checked, with my choice, the right answer and the topic', async () => {
     // The stored question (for the topic) arrives only after the click: the copy waits for it.
     let stored: (response: Response) => void = () => undefined;
@@ -223,11 +270,13 @@ describe('Quiz: Ask AI', () => {
     await navigator.clipboard.writeText('before');
 
     await user.click(await screen.findByRole('radio', { name: 'GKE' }));
-    // Before Check it would give the answer away.
+    // Before Check it would give the answer away: only the hint is offered.
     expect(screen.queryByRole('button', { name: a.copy })).not.toBeInTheDocument();
+    expect(screen.getByRole('button', { name: a.hintCopy })).toBeInTheDocument();
     await user.click(screen.getByRole('button', { name: m.check }));
     // Focus still goes to Next, the main way on.
     expect(await screen.findByRole('button', { name: m.next })).toHaveFocus();
+    expect(screen.queryByRole('button', { name: a.hintCopy })).not.toBeInTheDocument();
 
     await user.click(screen.getByRole('button', { name: a.copy }));
     expect(await navigator.clipboard.readText()).toBe('before');
@@ -286,6 +335,7 @@ describe('Quiz: Ask AI', () => {
     renderAt('/quiz/s1');
 
     await user.click(await screen.findByRole('button', { name: m.reveal }));
+    expect(screen.queryByRole('button', { name: a.hintCopy })).not.toBeInTheDocument();
     await user.click(screen.getByRole('button', { name: a.copy }));
 
     expect(await navigator.clipboard.readText()).toBe(
@@ -1185,6 +1235,9 @@ describe('Quiz navigator (#124)', () => {
     await screen.findByText('Which runs containers serverless?');
     expect(screen.getByText(m.wrong)).toBeInTheDocument();
     expect(screen.getByText(m.locked)).toBeInTheDocument();
+    // Answered already: Ask AI explains, it doesn't hint.
+    expect(screen.getByRole('button', { name: a.copy })).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: a.hintCopy })).not.toBeInTheDocument();
     expect(screen.getByText('No cluster.')).toBeInTheDocument();
     expect(screen.getByText(m.yourChoice)).toBeInTheDocument();
     expect(screen.queryByRole('button', { name: m.check })).not.toBeInTheDocument();
