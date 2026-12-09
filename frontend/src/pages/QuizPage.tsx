@@ -37,6 +37,8 @@ interface Feedback {
   card: QuestionCard;
   chosen: string[];
   result: AnswerResult;
+  // performance.now() when it arrived: an early click on Next keeps it on screen.
+  shownAt: number;
 }
 
 /**
@@ -69,7 +71,7 @@ function Quiz({ id }: { id: string }) {
     onSuccess: (result, args) => {
       // Feedback and the next card arrive together, so the answered card keeps its marks.
       if (args.chosen) {
-        setFeedback({ card: args.card, chosen: args.chosen, result });
+        setFeedback({ card: args.card, chosen: args.chosen, result, shownAt: performance.now() });
       }
       queryClient.setQueryData(sessionKey(id), result.session);
     },
@@ -170,8 +172,6 @@ function Card({ card, feedback, busy, error, last, onChoose, onGrade, onNext }: 
   const firstGrade = useRef<HTMLButtonElement>(null);
   const answered = feedback !== null;
   const chosen = feedback?.chosen ?? chosenNow;
-  // When the feedback appeared: an early click on Next keeps it on screen.
-  const shownAt = useRef(0);
 
   // A new card takes focus on its prompt; feedback moves it to Next; a reveal to the grades.
   useEffect(() => {
@@ -179,7 +179,6 @@ function Card({ card, feedback, busy, error, last, onChoose, onGrade, onNext }: 
   }, []);
   useEffect(() => {
     if (answered) {
-      shownAt.current = performance.now();
       next.current?.focus();
       shown.current?.scrollIntoView?.({ block: 'nearest' });
     }
@@ -350,6 +349,10 @@ function Card({ card, feedback, busy, error, last, onChoose, onGrade, onNext }: 
       {/* Thumb zone: the next action, and the outcome it follows, stay pinned to the bottom of the
           screen however long the question is. */}
       <div className="sticky bottom-0 -mx-space-4 mt-auto -mb-space-4 flex flex-col gap-space-2 border-t border-line bg-bg px-space-4 pt-space-3 pb-[calc(var(--spacing-space-3)+env(safe-area-inset-bottom))]">
+        {/* Read out: a focused button's new label usually isn't. */}
+        <p role="status" className="sr-only">
+          {busy ? m.checking : ''}
+        </p>
         {choice && !answered && (
           <button
             type="button"
@@ -417,7 +420,7 @@ function Card({ card, feedback, busy, error, last, onChoose, onGrade, onNext }: 
             }
             onClick={(event) => {
               // detail 0: Enter or Space, which never stands for a click meant for Check.
-              if (event.detail > 0 && performance.now() - shownAt.current < nextGuardMs) {
+              if (event.detail > 0 && performance.now() - (feedback?.shownAt ?? 0) < nextGuardMs) {
                 return;
               }
               onNext();
