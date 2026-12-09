@@ -1,5 +1,5 @@
 import { useMutation, useQueryClient } from '@tanstack/react-query';
-import { ChevronLeft } from 'lucide-react';
+import { ChevronLeft, LoaderCircle } from 'lucide-react';
 import { useEffect, useId, useRef, useState, type RefObject } from 'react';
 import { Link, useNavigate, useParams } from 'react-router';
 import { ApiError } from '../api/client';
@@ -30,11 +30,18 @@ const grades: SelfGrade[] = ['GOT_IT', 'PARTIAL', 'MISSED'];
 // Above this many characters (a scenario question) the prompt is set in regular weight: a long
 // paragraph in semibold is tiring to read.
 const longPrompt = 200;
+/**
+ * A click on Next this soon after the feedback appeared was meant for Check: Next takes Check's
+ * place in the bar, and on a slow answer you click again (#118). Keys aren't held back.
+ */
+export const nextGuardMs = 500;
 
 interface Feedback {
   card: QuestionCard;
   chosen: string[];
   result: AnswerResult;
+  // performance.now() when it arrived: an early click on Next keeps it on screen.
+  shownAt: number;
 }
 
 /**
@@ -67,7 +74,7 @@ function Quiz({ id }: { id: string }) {
     onSuccess: (result, args) => {
       // Feedback and the next card arrive together, so the answered card keeps its marks.
       if (args.chosen) {
-        setFeedback({ card: args.card, chosen: args.chosen, result });
+        setFeedback({ card: args.card, chosen: args.chosen, result, shownAt: performance.now() });
       }
       queryClient.setQueryData(sessionKey(id), result.session);
     },
@@ -187,7 +194,7 @@ function Card({ card, feedback, busy, error, last, onChoose, onGrade, onNext }: 
   }, [revealed]);
 
   function toggle(optionId: string) {
-    if (answered) {
+    if (answered || busy) {
       return;
     }
     setChosen((current) =>
@@ -225,7 +232,7 @@ function Card({ card, feedback, busy, error, last, onChoose, onGrade, onNext }: 
       if (typing || tag === 'A' || (tag === 'BUTTON' && !gradeKey)) {
         return;
       }
-      if (choice && !answered && /^[a-f]$/.test(key)) {
+      if (choice && !answered && !busy && /^[a-f]$/.test(key)) {
         const option = card.options[key.charCodeAt(0) - 97];
         if (option) {
           event.preventDefault();
@@ -295,7 +302,8 @@ function Card({ card, feedback, busy, error, last, onChoose, onGrade, onNext }: 
                   type={multiple ? 'checkbox' : 'radio'}
                   name={card.id}
                   checked={picked}
-                  disabled={answered}
+                  // While the answer is sent the choice is what's being checked.
+                  disabled={answered || busy}
                   onChange={() => toggle(option.id)}
                   className="mt-1 size-5 scroll-mb-40"
                 />
@@ -349,15 +357,28 @@ function Card({ card, feedback, busy, error, last, onChoose, onGrade, onNext }: 
       {/* Thumb zone: the next action, and the outcome it follows, stay pinned to the bottom of the
           screen however long the question is. */}
       <div className="sticky bottom-0 -mx-space-4 mt-auto -mb-space-4 flex flex-col gap-space-2 border-t border-line bg-bg px-space-4 pt-space-3 pb-[calc(var(--spacing-space-3)+env(safe-area-inset-bottom))]">
+        {/* Read out: a focused button's new label usually isn't. */}
+        <p role="status" className="sr-only">
+          {busy ? m.checking : ''}
+        </p>
         {choice && !answered && (
           <button
             type="button"
             disabled={chosen.length === 0}
             aria-disabled={busy}
+            aria-busy={busy}
             onClick={() => onChoose(chosen)}
-            className={`${button} bg-accent text-on-accent disabled:primary-disabled`}
+            className={`${button} flex items-center justify-center gap-space-2 bg-accent text-on-accent disabled:primary-disabled aria-busy:cursor-progress`}
           >
-            {m.check}
+            {busy && (
+              <LoaderCircle
+                aria-hidden="true"
+                size={20}
+                strokeWidth={2}
+                className="animate-spin motion-reduce:animate-none"
+              />
+            )}
+            {busy ? m.checking : m.check}
           </button>
         )}
 
@@ -383,8 +404,9 @@ function Card({ card, feedback, busy, error, last, onChoose, onGrade, onNext }: 
                   ref={i === 0 ? firstGrade : undefined}
                   type="button"
                   aria-disabled={busy}
+                  aria-busy={busy}
                   onClick={() => onGrade(grade)}
-                  className={`${button} flex-1`}
+                  className={`${button} flex-1 aria-busy:cursor-progress aria-busy:text-ink-muted`}
                 >
                   {m.grades[grade]}
                 </button>
@@ -404,7 +426,13 @@ function Card({ card, feedback, busy, error, last, onChoose, onGrade, onNext }: 
                   : outcomeId
                 : undefined
             }
-            onClick={onNext}
+            onClick={(event) => {
+              // detail 0: Enter or Space, which never stands for a click meant for Check.
+              if (event.detail > 0 && performance.now() - (feedback?.shownAt ?? 0) < nextGuardMs) {
+                return;
+              }
+              onNext();
+            }}
             className={`${button} bg-accent text-on-accent`}
           >
             {last ? m.results : m.next}

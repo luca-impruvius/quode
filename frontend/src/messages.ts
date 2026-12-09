@@ -152,6 +152,7 @@ export const messages = {
     progress: (n: number, total: number) => `${n} / ${total}`,
     progressLong: (n: number, total: number) => `Question ${n} of ${total}`,
     check: 'Check',
+    checking: 'Checking…',
     reveal: 'Reveal answer',
     next: 'Next',
     results: 'See results',

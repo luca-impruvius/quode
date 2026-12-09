@@ -1,8 +1,9 @@
 import { act, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { QuestionCard, SessionView } from '../api/study';
 import { messages } from '../messages';
+import { nextGuardMs } from './QuizPage';
 import { questionView, topics } from '../test/questionFixtures';
 import { me, mockApi, renderAt } from '../test/renderApp';
 
@@ -50,6 +51,25 @@ const json =
 function bodyOf(fetchMock: ReturnType<typeof mockApi>, url: string): unknown {
   const call = fetchMock.mock.calls.findLast(([u]) => String(u) === url);
   return JSON.parse(String(call?.[1]?.body));
+}
+
+// The Next guard reads performance.now(): tests move this clock instead of waiting.
+let frozenAt: number | null = null;
+let clockOffset = 0;
+beforeEach(() => {
+  frozenAt = null;
+  clockOffset = 0;
+  const real = performance.now.bind(performance);
+  vi.spyOn(performance, 'now').mockImplementation(() => frozenAt ?? real() + clockOffset);
+});
+function passNextGuard() {
+  if (frozenAt !== null) {
+    frozenAt += nextGuardMs;
+  }
+  clockOffset += nextGuardMs;
+}
+function answerCalls(fetchMock: ReturnType<typeof mockApi>) {
+  return fetchMock.mock.calls.filter(([u]) => String(u).endsWith('/answers'));
 }
 
 afterEach(() => {
@@ -340,6 +360,7 @@ describe('Quiz', () => {
       /No cluster to run/,
     );
 
+    passNextGuard();
     await user.click(screen.getByRole('button', { name: m.next }));
     expect(await screen.findByText('What is IAM?')).toBeInTheDocument();
     await waitFor(() =>
@@ -352,6 +373,110 @@ describe('Quiz', () => {
     await waitFor(() =>
       expect(screen.getByRole('button', { name: m.grades.GOT_IT })).toHaveFocus(),
     );
+  });
+
+  it('says Checking while a slow answer is sent, and sends it once', async () => {
+    let answered: (response: Response) => void = () => {};
+    const fetchMock = mockApi({
+      '/api/me': me(),
+      '/api/v1/study/sessions/s1': json(view({})),
+      'POST /api/v1/study/sessions/s1/answers': () =>
+        new Promise<Response>((resolve) => (answered = resolve)),
+    });
+    const user = userEvent.setup();
+    renderAt('/quiz/s1');
+
+    await user.click(await screen.findByRole('radio', { name: 'GKE' }));
+    await user.click(screen.getByRole('button', { name: m.check }));
+    const checking = await screen.findByRole('button', { name: m.checking });
+    expect(checking).toHaveAttribute('aria-busy', 'true');
+    expect(screen.getByRole('radio', { name: 'GKE' })).toBeDisabled();
+    expect(screen.getByRole('radio', { name: 'Cloud Run' })).toBeDisabled();
+    await user.click(checking);
+    await user.keyboard('{Enter}');
+    expect(answerCalls(fetchMock)).toHaveLength(1);
+
+    await act(async () => {
+      answered(
+        Response.json({
+          outcome: 'WRONG',
+          correctOptionIds: ['o2'],
+          answerMd: null,
+          explanationMd: null,
+          session: view({ answered: 1, current: card }),
+        }),
+      );
+    });
+    expect(await screen.findByText(m.rightAnswer)).toBeInTheDocument();
+  });
+
+  it('keeps the feedback when a click meant for Check lands on Next as it appears', async () => {
+    mockApi({
+      '/api/me': me(),
+      '/api/v1/study/sessions/s1': json(view({})),
+      'POST /api/v1/study/sessions/s1/answers': json({
+        outcome: 'WRONG',
+        correctOptionIds: ['o2'],
+        answerMd: null,
+        explanationMd: null,
+        session: view({ answered: 1, current: card }),
+      }),
+    });
+    const user = userEvent.setup();
+    renderAt('/quiz/s1');
+
+    await user.click(await screen.findByRole('radio', { name: 'GKE' }));
+    frozenAt = performance.now();
+    await user.click(screen.getByRole('button', { name: m.check }));
+    // The impatient second click arrives just after the answer did.
+    await user.click(await screen.findByRole('button', { name: m.next }));
+    expect(screen.getByText(m.rightAnswer)).toBeInTheDocument();
+    expect(screen.queryByText('What is IAM?')).not.toBeInTheDocument();
+
+    passNextGuard();
+    await user.click(screen.getByRole('button', { name: m.next }));
+    expect(await screen.findByText('What is IAM?')).toBeInTheDocument();
+  });
+
+  it('shows the grades as sending while a slow self-grade is sent, and sends it once', async () => {
+    let answered: (response: Response) => void = () => {};
+    const fetchMock = mockApi({
+      '/api/me': me(),
+      '/api/v1/study/sessions/s1': json(view({ current: card })),
+      'POST /api/v1/study/sessions/s1/answers': () =>
+        new Promise<Response>((resolve) => (answered = resolve)),
+    });
+    const user = userEvent.setup();
+    renderAt('/quiz/s1');
+
+    await user.click(await screen.findByRole('button', { name: m.reveal }));
+    await user.click(screen.getByRole('button', { name: m.grades.GOT_IT }));
+    for (const grade of ['GOT_IT', 'PARTIAL', 'MISSED'] as const) {
+      expect(screen.getByRole('button', { name: m.grades[grade] })).toHaveAttribute(
+        'aria-busy',
+        'true',
+      );
+    }
+    await user.click(screen.getByRole('button', { name: m.grades.PARTIAL }));
+    await user.keyboard('2');
+    expect(answerCalls(fetchMock)).toHaveLength(1);
+
+    await act(async () => {
+      answered(
+        Response.json({
+          outcome: 'CORRECT',
+          correctOptionIds: [],
+          answerMd: 'Access control.',
+          explanationMd: null,
+          session: view({ answered: 1, current: single }),
+        }),
+      );
+    });
+    expect(await screen.findByText('Which runs containers serverless?')).toBeInTheDocument();
+    expect(bodyOf(fetchMock, '/api/v1/study/sessions/s1/answers')).toEqual({
+      questionId: 'q2',
+      grade: 'GOT_IT',
+    });
   });
 
   it('moves on after a self-grade that is not the last question', async () => {
@@ -564,6 +689,7 @@ describe('Quiz layout', () => {
     expect(scroll).toHaveBeenLastCalledWith({ block: 'nearest' });
     expect(scroll.mock.contexts.at(-1)).toContainElement(screen.getByText('No cluster to run.'));
 
+    passNextGuard();
     await user.click(screen.getByRole('button', { name: m.next }));
     await user.click(await screen.findByRole('button', { name: m.reveal }));
     expect(scroll.mock.contexts.at(-1)).toContainElement(screen.getByText('Access control.'));
