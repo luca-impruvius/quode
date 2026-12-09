@@ -16,7 +16,10 @@ export const messages = {
     duckAlt: 'The Quode duck',
     // After the big number: "17 questions today".
     questionsToday: (n: number) => (n === 1 ? 'question today' : 'questions today'),
-    counts: (due: number, fresh: number) => `${due} to review · ${fresh} new`,
+    // The breakdown under the big number.
+    toReview: 'To review',
+    fresh: 'New',
+    time: 'Time',
     estimate: (minutes: number) => `about ${minutes} min`,
     start: 'Start review',
     starting: 'Starting…',
@@ -146,12 +149,14 @@ export const messages = {
     next: 'Next',
     results: 'See results',
     correct: 'Right',
-    wrong: 'Not quite',
+    wrong: 'Not quite · counted as Missed',
     rightAnswer: 'Right answer',
     yourChoice: 'Your choice',
     answer: 'Answer',
     explanation: 'Explanation',
     grades: { GOT_IT: 'Got it', PARTIAL: 'Partial', MISSED: 'Missed' },
+    // The hint line under each grade button: what the grade means.
+    gradeHints: { GOT_IT: 'Knew it', PARTIAL: 'Some of it', MISSED: "Didn't know" },
     keysChoice: 'Keys: A–F choose, Enter checks and goes on.',
     keysCard: 'Keys: Enter reveals, then 1 Got it, 2 Partial, 3 Missed.',
     gradePrompt: 'How did you do?',

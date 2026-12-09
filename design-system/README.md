@@ -4,7 +4,7 @@ Quode is a mobile-first study app: store what you learn as questions, review a f
 
 ## Principles
 
-1. **One obvious action per screen.** Only that action gets the `accent` fill and `shadow-pop`. Everything else is outlined or quiet.
+1. **One obvious action per screen.** Only that action (and the add button, which is always there) gets the `accent` fill with `shadow-pop`. Selected chips and segments may use a flat `accent` fill. Everything else is outlined or quiet, the current tab included: it is marked by a bold `ink` label and an outlined `surface-sunken` pill.
 2. **Thumb zone first.** Primary actions and grade buttons sit at the bottom of the screen; touch targets are at least 44px, primary buttons 56px.
 3. **Readable when tired.** Body text is 16px, questions 21px, generous line height. No light grey body text.
 4. **State is never colour alone.** Correct, partial and missed always carry a word ("Correct · your pick") and use blue / purple / orange, which differ in lightness as well as hue.

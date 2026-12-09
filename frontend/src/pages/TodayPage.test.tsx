@@ -71,8 +71,9 @@ describe('Today', () => {
     const user = userEvent.setup();
     const router = renderAt('/');
 
-    expect(await screen.findByText(t.counts(12, 5))).toBeInTheDocument();
-    // One big number that never wraps mid-phrase, then the split and a time estimate.
+    expect(await screen.findByText(t.toReview)).toBeInTheDocument();
+    // One big number that never wraps mid-phrase, then the breakdown and a time estimate.
+    expect(breakdown()).toEqual({ [t.toReview]: '12', [t.fresh]: '5', [t.time]: t.estimate(13) });
     expect(
       screen.getByText(
         (_, el) => el?.tagName === 'P' && el.textContent === `17 ${t.questionsToday(17)}`,
@@ -82,6 +83,11 @@ describe('Today', () => {
     expect(screen.getByText(t.questionsToday(17))).toHaveClass('whitespace-nowrap');
     // The screen's one obvious action: 56px with shadow-pop.
     expect(screen.getByRole('button', { name: t.start })).toHaveClass('min-h-14', 'shadow-pop');
+    // Docked in the thumb zone on a phone, back in the column from 1024px.
+    expect(screen.getByRole('button', { name: t.start }).parentElement).toHaveClass(
+      'fixed',
+      'lg:static',
+    );
     await user.click(screen.getByRole('button', { name: t.start }));
 
     await waitFor(() => expect(router.state.location.pathname).toBe('/quiz/r1'));
@@ -131,7 +137,8 @@ describe('Today', () => {
     const user = userEvent.setup();
     const router = renderAt('/');
 
-    expect(await screen.findByText(t.counts(2, 1))).toBeInTheDocument();
+    expect(await screen.findByText(t.toReview)).toBeInTheDocument();
+    expect(breakdown()).toEqual({ [t.toReview]: '2', [t.fresh]: '1', [t.time]: t.estimate(2) });
     expect(screen.queryByRole('button', { name: t.start })).not.toBeInTheDocument();
     expect(screen.getByRole('link', { name: new RegExp(t.continue) })).toHaveClass(
       'min-h-14',
@@ -241,7 +248,7 @@ describe('Today', () => {
     renderAt('/');
 
     expect(await screen.findByRole('link', { name: new RegExp(t.continue) })).toBeInTheDocument();
-    expect(screen.queryByText(t.counts(0, 0))).not.toBeInTheDocument();
+    expect(screen.queryByText(t.toReview)).not.toBeInTheDocument();
     expect(screen.queryByRole('heading', { name: t.allDone })).not.toBeInTheDocument();
   });
 
@@ -380,3 +387,11 @@ describe('Review session', () => {
     );
   });
 });
+
+/** Today's breakdown as label → value, read from its description list. */
+function breakdown(): Record<string, string> {
+  const terms = screen.getAllByRole('term');
+  return Object.fromEntries(
+    terms.map((term) => [term.textContent ?? '', term.nextElementSibling?.textContent ?? '']),
+  );
+}

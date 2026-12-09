@@ -99,9 +99,14 @@ describe('App shell', () => {
 
     renderAt('/library');
 
-    expect(await screen.findByRole('link', { name: messages.tabs.library })).toHaveAttribute(
-      'aria-current',
-      'page',
+    const current = await screen.findByRole('link', { name: messages.tabs.library });
+    expect(current).toHaveAttribute('aria-current', 'page');
+    // Marked by an outlined sunken pill, never yellow: yellow stays with the actions.
+    const pill = current.querySelector('span');
+    expect(pill?.className).not.toMatch(/bg-accent/);
+    expect(pill).toHaveClass(
+      'group-aria-[current=page]:bg-surface-sunken',
+      'group-aria-[current=page]:border-outline',
     );
   });
 

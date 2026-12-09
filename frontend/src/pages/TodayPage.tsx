@@ -1,3 +1,4 @@
+import type { ReactNode } from 'react';
 import { Link, useNavigate } from 'react-router';
 import duckMarkUrl from '../../../design-system/logos/duck-mark.svg';
 import { ApiError } from '../api/client';
@@ -15,9 +16,10 @@ const primary =
 const secondsPerQuestion = 45;
 
 /**
- * Today (docs/specs/M3-daily-review.md, Screens): the greeting, "N to review · M new" with Start
- * review (or Continue while today's review is unfinished), and "All done for today" once the
- * queue is empty, with Keep going / Learn more when more questions wait.
+ * Today (docs/specs/M3-daily-review.md, Screens): the greeting, the big number with a To review /
+ * New / Time list, and Start review (or Continue while today's review is unfinished) docked in the
+ * thumb zone; "All done for today" once the queue is empty, with Keep going / Learn more when more
+ * questions wait.
  */
 export function TodayPage() {
   const me = useMe();
@@ -38,19 +40,35 @@ export function TodayPage() {
   );
 }
 
-/** "17 questions today", then "12 to review · 5 new · about 13 min": the big line never wraps. */
+/**
+ * "17 questions today", then a quiet breakdown (to review, new, about how long) so the space
+ * above the docked action reads as today's plan, not an empty screen.
+ */
 function Counts({ due, fresh }: { due: number; fresh: number }) {
   const total = due + fresh;
   const minutes = Math.max(1, Math.round((total * secondsPerQuestion) / 60));
+  const rows = [
+    { label: m.toReview, value: String(due) },
+    { label: m.fresh, value: String(fresh) },
+    { label: m.time, value: m.estimate(minutes) },
+  ];
   return (
-    <div className="flex flex-col gap-space-1">
+    <div className="flex flex-col gap-space-4">
       <p>
         <span className="type-display">{total}</span>{' '}
         <span className="type-title whitespace-nowrap">{m.questionsToday(total)}</span>
       </p>
-      <p className="text-ink-muted">
-        <span>{m.counts(due, fresh)}</span> · <span>{m.estimate(minutes)}</span>
-      </p>
+      <dl className="flex flex-col rounded-lg bg-surface-sunken px-space-4">
+        {rows.map(({ label, value }) => (
+          <div
+            key={label}
+            className="flex min-h-12 items-center justify-between gap-space-3 border-b border-line last:border-b-0"
+          >
+            <dt className="text-ink-muted">{label}</dt>
+            <dd className="font-semibold tabular-nums">{value}</dd>
+          </div>
+        ))}
+      </dl>
     </div>
   );
 }
@@ -78,23 +96,26 @@ function Queue({ today, timeZone }: { today: ReviewToday; timeZone: string | und
       <div className="flex flex-col gap-space-4">
         {/* During Keep going / Learn more both counts are 0 (past today's limits): no "0 · 0". */}
         {waiting && <Counts due={today.due} fresh={today.newWaiting} />}
-        {today.sessionId !== null ? (
-          <Link to={`/quiz/${today.sessionId}`} className={`${primary} flex-col`}>
-            <span>{m.continue}</span>
-            <span className="font-normal type-body-sm">{m.continueHint}</span>
-          </Link>
-        ) : (
-          <button
-            type="button"
-            aria-disabled={start.isPending}
-            onClick={() => onStart('NONE')}
-            // While starting it goes quiet, like any primary that can't be pressed.
-            className={`${primary} aria-disabled:primary-disabled aria-disabled:active:translate-none`}
-          >
-            {start.isPending ? m.starting : m.start}
-          </button>
-        )}
+        {/* In the flow, not in the docked bar: a taller bar would cover the list. */}
         {error}
+        <Docked>
+          {today.sessionId !== null ? (
+            <Link to={`/quiz/${today.sessionId}`} className={`${primary} flex-col`}>
+              <span>{m.continue}</span>
+              <span className="font-normal type-body-sm">{m.continueHint}</span>
+            </Link>
+          ) : (
+            <button
+              type="button"
+              aria-disabled={start.isPending}
+              onClick={() => onStart('NONE')}
+              // While starting it goes quiet, like any primary that can't be pressed.
+              className={`${primary} aria-disabled:primary-disabled aria-disabled:active:translate-none`}
+            >
+              {start.isPending ? m.starting : m.start}
+            </button>
+          )}
+        </Docked>
       </div>
     );
   }
@@ -138,5 +159,22 @@ function Queue({ today, timeZone }: { today: ReviewToday; timeZone: string | und
       )}
       {error}
     </div>
+  );
+}
+
+/**
+ * Thumb zone (design-system principle 2): on a phone the action docks just above the tab bar,
+ * whatever the screen holds; from 1024px it sits in the column under the plan.
+ */
+function Docked({ children }: { children: ReactNode }) {
+  return (
+    <>
+      {/* The raised add button pokes 14px above the tab bar: the bottom padding clears it. */}
+      <div className="fixed inset-x-0 bottom-[calc(72px+env(safe-area-inset-bottom))] mx-auto flex max-w-md flex-col border-t border-line bg-bg px-space-4 pt-space-3 pb-[calc(14px+var(--spacing-space-4))] lg:static lg:mx-0 lg:max-w-none lg:border-0 lg:bg-transparent lg:p-0">
+        {children}
+      </div>
+      {/* Keeps the end of the screen clear of the docked action on a phone. */}
+      <div aria-hidden="true" className="h-28 lg:hidden" />
+    </>
   );
 }
