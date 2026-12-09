@@ -11,9 +11,11 @@ import {
 import { useQuestionReview, useSaveQuestionReview, type QuestionReview } from '../api/review';
 import { leafName } from '../api/topics';
 import { useMe } from '../app/useMe';
+import { AskAi } from '../components/AskAi';
 import { ErrorNotice } from '../components/ErrorNotice';
 import { Markdown } from '../components/Markdown';
 import { Sheet } from '../components/Sheet';
+import { buildAiPrompt, fromView } from '../lib/aiPrompt';
 import { daysFromToday } from '../lib/days';
 import { messages } from '../messages';
 
@@ -217,6 +219,8 @@ function Details({ question: q }: { question: QuestionView }) {
           <Markdown text={q.explanationMd} />
         </section>
       )}
+
+      <AskAi text={() => buildAiPrompt(fromView(q))} />
 
       <dl className="grid grid-cols-3 gap-space-2 type-body-sm">
         <Fact label={d.type} value={messages.questionTypeNames[q.type]} />

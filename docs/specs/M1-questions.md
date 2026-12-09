@@ -25,6 +25,7 @@ Domain rules: [domain.md](../domain.md) §4 (rules 1–4).
 - **Optimistic locking:** every question has a `version`. Edit, archive, unarchive, flag and unflag send the version the client read; an older one → 409 "This question changed elsewhere. Reload to see the latest version." Edits of one question are also serialized with a row lock, so two saves of the same version give exactly one 200 and one 409.
 - **A topic deleted while a question is being saved:** the database keys decide; the question save answers 404 (topic not found), the topic delete 409 (in use).
 - **Owner only:** another user's question, or a topic id that's unknown or someone else's, is answered exactly like a missing one (404).
+- **Ask AI (#116):** the question screen (and the Library's desktop panel) offers the same Ask AI button as the quiz ([M2](M2-exam-prep-mvp.md), Quick quiz): the question as a prompt for an AI chat, shared on a phone, copied elsewhere.
 - **Markdown:** text fields are stored as typed (Markdown); rendering is the client's job (M1-05, never raw HTML).
 - **Module boundary:** `question` reads topics through `taxonomy`'s public `TopicLookup` and tells taxonomy about usage by implementing `TopicUsage`. Taxonomy never depends on question.
 

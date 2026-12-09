@@ -3,6 +3,7 @@ import { ChevronLeft } from 'lucide-react';
 import { useEffect, useId, useRef, useState, type RefObject } from 'react';
 import { Link, useNavigate, useParams } from 'react-router';
 import { ApiError } from '../api/client';
+import { questionKey, questionQuery, useQuestion, type QuestionView } from '../api/questions';
 import { reviewTodayKey, useAddToReview, useOutOfReview, useReviewToday } from '../api/review';
 import {
   rememberedQuiz,
@@ -15,9 +16,11 @@ import {
   type QuestionCard,
   type SelfGrade,
 } from '../api/study';
+import { AskAi } from '../components/AskAi';
 import { ErrorNotice } from '../components/ErrorNotice';
 import { Markdown } from '../components/Markdown';
 import { useMe } from '../app/useMe';
+import { buildAiPrompt, fromCard, fromPromptOnly, fromView } from '../lib/aiPrompt';
 import { daysFromToday } from '../lib/days';
 import { messages } from '../messages';
 
@@ -338,6 +341,11 @@ function Card({ card, feedback, busy, error, last, onChoose, onGrade, onNext }: 
         </div>
       )}
 
+      {/* Only once answered: before, the prompt would give the answer away. */}
+      {(answered || revealed) && (
+        <QuizAskAi card={card} result={feedback?.result ?? null} chosen={chosen} />
+      )}
+
       {/* Thumb zone: the next action, and the outcome it follows, stay pinned to the bottom of the
           screen however long the question is. */}
       <div className="sticky bottom-0 -mx-space-4 mt-auto -mb-space-4 flex flex-col gap-space-2 border-t border-line bg-bg px-space-4 pt-space-3 pb-[calc(var(--spacing-space-3)+env(safe-area-inset-bottom))]">
@@ -411,6 +419,59 @@ function Card({ card, feedback, busy, error, last, onChoose, onGrade, onNext }: 
   );
 }
 
+/**
+ * Ask AI's prompt with the stored question: a quiz card lacks the topic, a missed question in the
+ * results everything but its prompt. Loaded ahead, once (not refetched when you come back from the
+ * AI app), so a phone's share sheet has it inside the tap. A copy before it arrives waits for it;
+ * a share goes without it, as does everything if it can't load.
+ */
+function useStoredPrompt(
+  id: string,
+  build: (stored: QuestionView | undefined) => string,
+): (wait: boolean) => string | Promise<string> {
+  useQuestion(id, { live: false });
+  const queryClient = useQueryClient();
+  return (wait) => {
+    const cached = queryClient.getQueryData<QuestionView>(questionKey(id));
+    if (cached !== undefined || !wait) {
+      return build(cached);
+    }
+    return queryClient.ensureQueryData(questionQuery(id)).then(build, () => build(undefined));
+  };
+}
+
+/** Ask AI on an answered card; the stored question adds the topic. */
+function QuizAskAi({
+  card,
+  result,
+  chosen,
+}: {
+  card: QuestionCard;
+  result: AnswerResult | null;
+  chosen: string[];
+}) {
+  const text = useStoredPrompt(card.id, (stored) =>
+    buildAiPrompt(fromCard(card, result, stored), chosen),
+  );
+  return <AskAi text={text} />;
+}
+
+/** A missed question in the results, with Ask AI: only its prompt if the question can't load. */
+function MissedQuestion({ id, promptMd }: { id: string; promptMd: string }) {
+  const text = useStoredPrompt(id, (stored) =>
+    buildAiPrompt(stored ? fromView(stored) : fromPromptOnly(promptMd)),
+  );
+  const promptId = useId();
+  return (
+    <li className="flex flex-col gap-space-2 rounded-md bg-surface-sunken p-space-3 type-body-sm">
+      <div id={promptId}>
+        <Markdown text={promptMd} />
+      </div>
+      <AskAi describedBy={promptId} text={text} />
+    </li>
+  );
+}
+
 /** The score and missed questions; Retry missed starts a new quiz from them. */
 function Results({ id }: { id: string }) {
   const finish = useMutation({ mutationFn: studyApi.finish });
@@ -460,9 +521,7 @@ function Results({ id }: { id: string }) {
           <h2 className="font-semibold">{m.missedTitle}</h2>
           <ul className="flex flex-col gap-space-2">
             {r.missed.map((q) => (
-              <li key={q.id} className="rounded-md bg-surface-sunken p-space-3 type-body-sm">
-                <Markdown text={q.promptMd} />
-              </li>
+              <MissedQuestion key={q.id} id={q.id} promptMd={q.promptMd} />
             ))}
           </ul>
           <button
