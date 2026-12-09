@@ -641,6 +641,36 @@ describe('Quiz', () => {
 });
 
 describe('Quiz layout', () => {
+  it('lets open options answer the mouse, and pops the right one once answered', async () => {
+    mockApi({
+      '/api/me': me(),
+      '/api/v1/study/sessions/s1': json(view({})),
+      'POST /api/v1/study/sessions/s1/answers': json({
+        outcome: 'WRONG',
+        correctOptionIds: ['o2'],
+        answerMd: null,
+        explanationMd: null,
+        session: view({ answered: 1, current: card }),
+      }),
+    });
+    const user = userEvent.setup();
+    renderAt('/quiz/s1');
+
+    const gke = (await screen.findByRole('radio', { name: 'GKE' })).closest('label');
+    // Hover and press styles apply only while the option's input is enabled.
+    expect(gke).toHaveClass('has-enabled:cursor-pointer', 'has-enabled:hover:border-outline');
+    expect(screen.getByRole('article')).toHaveClass('animate-enter');
+
+    await user.click(screen.getByRole('radio', { name: 'GKE' }));
+    await user.click(screen.getByRole('button', { name: m.check }));
+    await screen.findByText(m.rightAnswer);
+    expect(screen.getByRole('radio', { name: /Cloud Run/ }).closest('label')).toHaveClass(
+      'animate-pop',
+    );
+    expect(gke).not.toHaveClass('animate-pop');
+    expect(screen.getByText(m.wrong, { selector: 'p' })).toHaveClass('animate-reveal');
+  });
+
   it('keeps Check, then the outcome and Next, in the bar pinned to the bottom', async () => {
     mockApi({
       '/api/me': me(),
