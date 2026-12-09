@@ -53,10 +53,12 @@ export function AskAi({
     const prompt = text(!share);
     if (share) {
       try {
-        await navigator.share({ text: await prompt });
+        // Called straight from the tap when the text is ready (it always is for a share).
+        await navigator.share({ text: typeof prompt === 'string' ? prompt : await prompt });
         return;
       } catch (error) {
-        // Closing the sheet is a choice, not a failure. Anything else: copy instead.
+        // Closing the sheet is a choice, not a failure. Anything else: copy instead. That copy
+        // runs after the tap; a browser that refuses it gets the prompt to copy by hand.
         if (error instanceof DOMException && error.name === 'AbortError') {
           return;
         }

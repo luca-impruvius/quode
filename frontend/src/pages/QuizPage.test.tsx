@@ -215,6 +215,37 @@ describe('Quiz: Ask AI', () => {
     expect(screen.getByText(a.copied)).toBeInTheDocument();
   });
 
+  it('shares at once on a phone, without the topic if the question has not loaded yet', async () => {
+    const share = vi.fn<(data: ShareData) => Promise<void>>(() => Promise.resolve());
+    vi.stubGlobal('matchMedia', (query: string) => ({
+      matches: query === '(pointer: coarse)',
+      addEventListener: () => undefined,
+      removeEventListener: () => undefined,
+    }));
+    Object.defineProperty(navigator, 'share', { value: share, configurable: true });
+    mockApi({
+      '/api/me': me(),
+      '/api/v1/study/sessions/s1': json(view({ answered: 1, current: card })),
+      // Never arrives.
+      '/api/v1/questions/q2': () => new Promise<Response>(() => undefined),
+    });
+    const user = userEvent.setup();
+    renderAt('/quiz/s1');
+
+    try {
+      await user.click(await screen.findByRole('button', { name: m.reveal }));
+      await user.click(screen.getByRole('button', { name: a.share }));
+
+      expect(share).toHaveBeenCalledOnce();
+      const text = share.mock.calls[0]?.[0].text ?? '';
+      expect(text).toContain('What is IAM?');
+      expect(text).not.toContain('Topic:');
+    } finally {
+      vi.unstubAllGlobals();
+      Reflect.deleteProperty(navigator, 'share');
+    }
+  });
+
   it('offers it on a revealed card, without its topic if the question cannot load', async () => {
     mockApi({
       '/api/me': me(),
