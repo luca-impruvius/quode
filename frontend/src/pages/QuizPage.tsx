@@ -23,7 +23,13 @@ import { ErrorNotice } from '../components/ErrorNotice';
 import { Markdown } from '../components/Markdown';
 import { Sheet } from '../components/Sheet';
 import { useMe } from '../app/useMe';
-import { buildAiPrompt, fromCard, fromPromptOnly, fromView } from '../lib/aiPrompt';
+import {
+  buildAiPrompt,
+  buildHintPrompt,
+  fromCard,
+  fromPromptOnly,
+  fromView,
+} from '../lib/aiPrompt';
 import { daysFromToday } from '../lib/days';
 import { messages } from '../messages';
 
@@ -635,9 +641,12 @@ function Card({
         </div>
       )}
 
-      {/* Only once answered: before, the prompt would give the answer away. */}
-      {(answered || revealed) && (
+      {/* Once answered, it explains the answer. Before, it asks for a hint (#127), built from the
+          card alone: the stored question, with the right answers, isn't loaded yet. */}
+      {answered || revealed ? (
         <QuizAskAi card={card} result={feedback?.result ?? null} chosen={chosen} />
+      ) : (
+        <AskAi hint text={() => buildHintPrompt(card)} />
       )}
 
       {/* Thumb zone: the next action, and the outcome it follows, stay pinned to the bottom of the

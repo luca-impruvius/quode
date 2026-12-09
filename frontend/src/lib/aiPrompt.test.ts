@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import type { QuestionCard } from '../api/study';
 import { questionView } from '../test/questionFixtures';
-import { buildAiPrompt, fromCard, fromPromptOnly, fromView } from './aiPrompt';
+import { buildAiPrompt, buildHintPrompt, fromCard, fromPromptOnly, fromView } from './aiPrompt';
 
 const choice = questionView({
   type: 'SINGLE_CHOICE',
@@ -87,5 +87,51 @@ describe('Ask AI prompt', () => {
     expect(q.explanationMd).toBe('From the check.');
     expect(q.topicPath).toBe('Languages › Java › Collections');
     expect(fromCard(card, result, undefined).topicPath).toBeNull();
+  });
+});
+
+describe('Ask AI hint prompt, before answering', () => {
+  const card: QuestionCard = {
+    id: 'q1',
+    type: 'SINGLE_CHOICE',
+    promptMd: ' Which map is thread-safe? ',
+    options: [
+      { id: 'o2', textMd: 'ConcurrentHashMap' },
+      { id: 'o1', textMd: 'HashMap' },
+    ],
+    answerMd: null,
+    explanationMd: null,
+  };
+
+  it('asks for the concepts and a hint, with the options unmarked and none ruled out', () => {
+    expect(buildHintPrompt(card)).toBe(
+      [
+        "Help me understand this quiz question before I answer it: explain what it asks and the concepts behind it, and give me a hint. Don't tell me which option is right, and don't rule any option out.",
+        'Question:\nWhich map is thread-safe?',
+        'Options:\nA. ConcurrentHashMap\nB. HashMap',
+      ].join('\n\n'),
+    );
+  });
+
+  it('says when more than one option may be right', () => {
+    expect(buildHintPrompt({ ...card, type: 'MULTIPLE_CHOICE' })).toContain(
+      'Options (choose all that apply):\nA. ConcurrentHashMap',
+    );
+  });
+
+  it("leaves out a card's answer and explanation, even when the card carries them", () => {
+    const prompt = buildHintPrompt({
+      ...card,
+      type: 'FLASHCARD',
+      options: [],
+      answerMd: 'Entries are chained.',
+      explanationMd: 'Buckets.',
+    });
+    expect(prompt).toBe(
+      [
+        "Help me understand this question before I answer it: explain what it asks and the concepts behind it, and give me a hint. Don't give me the answer.",
+        'Question:\nWhich map is thread-safe?',
+      ].join('\n\n'),
+    );
   });
 });

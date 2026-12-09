@@ -62,6 +62,24 @@ export function fromCard(
 
 const letter = (i: number) => String.fromCharCode(65 + i);
 
+/**
+ * Before answering (#127): what it asks and a hint, never the answer. Only what the card shows
+ * before Check or Reveal: the prompt and the options, unmarked; a card's answer stays out.
+ */
+export function buildHintPrompt(card: QuestionCard): string {
+  const choice = card.options.length > 0;
+  const parts = [
+    choice ? p.introHintChoice : p.introHintCard,
+    `${p.question}\n${card.promptMd.trim()}`,
+  ];
+  if (choice) {
+    const lines = card.options.map((o, i) => `${letter(i)}. ${o.textMd.trim()}`);
+    const heading = card.type === 'MULTIPLE_CHOICE' ? p.optionsAll : p.options;
+    parts.push(`${heading}\n${lines.join('\n')}`);
+  }
+  return parts.join('\n\n');
+}
+
 /** The prompt: a request to explain, then the question as plain Markdown, ready to paste. */
 export function buildAiPrompt(q: PromptQuestion, chosen: string[] = []): string {
   const choice = q.options.length > 0;

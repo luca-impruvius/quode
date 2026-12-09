@@ -47,6 +47,20 @@ describe('Ask AI', () => {
     expect(await navigator.clipboard.readText()).toBe('Explain this.');
   });
 
+  it('names the hint button for what it asks, on a desktop and on a phone', () => {
+    const { unmount } = render(<AskAi hint text={() => 'Hint, please.'} />);
+    expect(screen.getByRole('button', { name: a.hintCopy })).toHaveAccessibleDescription(
+      a.hintCopyHint,
+    );
+    unmount();
+
+    touchScreen(() => Promise.resolve());
+    render(<AskAi hint text={() => 'Hint, please.'} />);
+    expect(screen.getByRole('button', { name: a.hintShare })).toHaveAccessibleDescription(
+      a.hintShareHint,
+    );
+  });
+
   it('opens the share sheet on a phone', async () => {
     const user = userEvent.setup();
     const share = vi.fn(() => Promise.resolve());

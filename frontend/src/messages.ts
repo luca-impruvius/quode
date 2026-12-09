@@ -341,7 +341,17 @@ export const messages = {
     copied: 'Copied. Paste it into your AI chat.',
     copyFailed: "Couldn't copy here. The prompt is below: select it and copy it.",
     promptLabel: 'Prompt for AI',
+    // Before answering (#127): a hint, never the answer.
+    hintShare: 'Ask AI for a hint',
+    hintCopy: 'Copy for AI hint',
+    hintShareHint: 'Shares the question, without its answer, asking an AI app for a hint.',
+    hintCopyHint: 'Copies the question, without its answer, asking an AI chat for a hint.',
     prompt: {
+      introHintChoice:
+        "Help me understand this quiz question before I answer it: explain what it asks and the concepts behind it, and give me a hint. Don't tell me which option is right, and don't rule any option out.",
+      introHintCard:
+        "Help me understand this question before I answer it: explain what it asks and the concepts behind it, and give me a hint. Don't give me the answer.",
+      optionsAll: 'Options (choose all that apply):',
       introChoice:
         'Explain this quiz question to me: why the right answer is right and why the other options are wrong.',
       introCard: 'Explain this question and its answer to me.',
