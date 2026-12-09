@@ -14,8 +14,8 @@ Living document. Constraint: total running cost ≤ €6/month; free plans every
 | Auth | Google sign-in (Spring Security OAuth2), email allowlist; sessions in Postgres (Spring Session JDBC) | 0015, 0017 |
 | API | REST under `/api/v1`, OpenAPI via springdoc, Problem Details (RFC 9457), page-based pagination, Java records as DTOs | 0030, 0033 |
 | Frontend | React + TypeScript (strict) + Vite, TanStack Query, React Router, Tailwind CSS v4 (theme generated from `design-system/tokens.json`), React Hook Form + Zod, self-hosted fonts (Fontsource), Lucide icons (lucide-react), API types generated from the backend's OpenAPI spec (springdoc, off in production), vite-plugin-pwa, react-markdown; English UI, translation-ready | 0031, 0032 |
-| Hosting | One FreakHosting Budget VPS in Frankfurt (KVM, 3 vCPU, 4 GB RAM, Ubuntu) running Docker Compose | 0019, 0040 |
-| Reverse proxy | Caddy (automatic HTTPS), single origin | 0020 |
+| Hosting | Test deployment on Luca's shared Contabo VPS (6 vCPU, 12 GB RAM, Ubuntu 26.04) running Dokploy (Docker Swarm, Traefik); domain `quode.dev.quode.app`. Runbook: `docs/runbooks/dokploy.md` | 0046 |
+| Reverse proxy | Traefik (Dokploy) for HTTPS and the domain; the frontend's Caddy serves the app and forwards `/api` (single origin) | 0020, 0046 |
 | Domain & DNS | `quode.app` at Cloudflare Registrar; Cloudflare DNS, DNS only (no proxy) | 0020, 0040 |
 | Backups | Nightly `pg_dump` to Cloudflare R2 (EU), 14-day lifecycle | 0036 |
 | Code, tasks, CI/CD | Public GitHub repo, GitHub Issues + Projects, GitHub Actions | 0021, 0024 |
@@ -25,24 +25,24 @@ Living document. Constraint: total running cost ≤ €6/month; free plans every
 
 ```mermaid
 flowchart LR
-  U["Phone / Browser<br>React PWA"] -->|"HTTPS"| C["caddy<br>edge proxy + static React build"]
-  subgraph VPS["FreakHosting VPS · Frankfurt · Docker Compose"]
-    C
-    C -->|"/api/*"| BE["backend<br>Spring Boot"]
-    BE --> DB[("postgres<br>private network; host localhost only")]
+  U["Phone / Browser<br>React PWA"] -->|"HTTPS"| T["Traefik<br>(Dokploy)"]
+  subgraph VPS["Shared Contabo VPS · Dokploy · Docker Swarm"]
+    T -->|"HTTP :8080"| C["quode-frontend<br>Caddy + static React build"]
+    C -->|"/api/*"| BE["quode-backend<br>Spring Boot"]
+    BE --> DB[("quode-db<br>PostgreSQL, internal network only")]
   end
   BE -->|OAuth2 login| G["Google Identity"]
-  DB -.->|nightly pg_dump| BK["Cloudflare R2"]
-  GH["GitHub Actions"] -->|"images + SSH deploy"| VPS
+  DB -.->|scheduled backup| BK["Cloudflare R2"]
+  GH["GitHub (push to main)"] -->|"Dokploy builds the images on the server"| VPS
 ```
 
 ## 3. Deployment shape
 
-- **One server, separate deployments.** Frontend and backend are separate images (built in GitHub Actions, private GHCR packages, tagged with the commit), deployable independently. The frontend image is Caddy plus the React build: one container is both the edge proxy and the static file server, with the Caddyfile mounted from `deploy/` (ADR-0041).
-- **Every merge deploys itself** (ADR-0042). GitHub Actions builds the images, then runs `deploy/deploy.sh` on the server through a key that can run nothing else. The script checks health, rolls back by itself if the new version is unhealthy, and also handles rollback by hand (`deploy/README.md`).
+- **Two images, any platform** (ADR-0046). Frontend and backend are separate images built from `frontend/Dockerfile` and `backend/Dockerfile`. Both listen on plain HTTP on `$PORT` (8080), run as an unprivileged user, take every setting from environment variables and have a health check, so they run unchanged on Dokploy, Compose or another host. The frontend image is Caddy with a baked-in Caddyfile (`frontend/Caddyfile`): static files plus `/api` forwarded to `BACKEND_URL`. HTTPS is the platform's job.
+- **Every push to `main` deploys itself.** Dokploy builds the image of each application whose files changed and replaces the running container once its health check passes. The old SSH deploy (ADR-0042) is not in use.
 - **One origin.** Caddy serves the React app at `/` and forwards `/api/*` to the backend. No CORS; the login cookie is first-party everywhere, including Safari.
 - **Installable app (PWA, M4).** vite-plugin-pwa builds a service worker that precaches the app shell only. `/api/*` is never cached and is excluded from the navigation fallback, so sign-in, logout and data always go to the server. A new deploy waits behind a "New version available" bar; the app never reloads on its own. Caddy must keep `sw.js`, `workbox-*.js` and `manifest.webmanifest` at `Cache-Control: no-cache` (today the catch-all does this); a long cache there would freeze phones on an old version. Emergency: build once with vite-plugin-pwa's `selfDestroying: true` to remove the worker from every client.
-- **Postgres** runs on a private Docker network and is never exposed to the internet; it is published on the host's `127.0.0.1:5432` only, for a database client through an SSH tunnel with the read-only role.
+- **Postgres** is a Dokploy database on the internal network, never exposed to the internet. Flyway migrates it when the backend starts.
 - **Portability.** Moving hosts = copy the Compose setup, restore a dump, repoint DNS.
 
 ## 4. Authentication flow

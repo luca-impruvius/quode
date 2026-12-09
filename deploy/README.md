@@ -1,5 +1,7 @@
 # deploy
 
+> **Not in use since 2026-12-09 (ADR-0046).** Quode now runs on a shared Dokploy server: see `docs/runbooks/dokploy.md`. This folder describes the old self-hosted VPS (`quode-prod`) and is kept until Luca decides what to remove. The R2 restore steps below still apply to the old dumps.
+
 The production stack (M0-10, ADR-0041) and its automatic deploys (M0-11, ADR-0042). It runs on the VPS (server setup: `docs/runbooks/server-setup.md`).
 
 | File | What it is |

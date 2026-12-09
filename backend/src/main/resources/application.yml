@@ -45,6 +45,8 @@ springdoc:
   paths-to-exclude: /error
 
 server:
+  # The platform sets PORT (Dokploy, most PaaS); 8080 otherwise. Spring listens on 0.0.0.0.
+  port: ${PORT:8080}
   servlet:
     # Caddy forwards /api/* unchanged, so every backend URL starts with /api.
     context-path: /api
