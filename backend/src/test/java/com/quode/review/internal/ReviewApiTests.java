@@ -471,6 +471,21 @@ class ReviewApiTests {
   }
 
   @Test
+  void aFullyAnsweredReviewMovedBackIsNotResumed() throws Exception {
+    // Going back to an answered card moves the position, not the answers: the review is done.
+    limits(3, 30);
+    String session = newReview("NONE");
+    answerAll(session, "GOT_IT");
+    send(put("/api/v1/study/sessions/" + session + "/position"), me(), "{\"position\":0}")
+        .andExpect(status().isOk())
+        .andExpect(jsonPath("$.currentAnswer.grade").value("GOT_IT"));
+
+    read("/review/today", me()).andExpect(jsonPath("$.sessionId").value(nullValue()));
+    String body = startReview("NONE").andReturn().getResponse().getContentAsString();
+    assertThat(body).doesNotContain(session);
+  }
+
+  @Test
   void anUnfinishedReviewFromAnEarlierDayIsLeftBehind() throws Exception {
     limits(2, 30);
     String old = newReview("NONE");

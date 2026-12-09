@@ -241,8 +241,19 @@ class StudyApiTests {
             me(),
             "{\"questionId\":\"%s\",\"grade\":\"GOT_IT\"}".formatted(UUID.randomUUID()))
         .andExpect(status().isConflict());
-    grade(session, "What is IAM?", "GOT_IT").andExpect(status().isOk());
-    choose(session, "Serverless containers?", "Cloud Run").andExpect(status().isOk());
+    // Answered from another device while this one is on the first: on to the one after it,
+    // wrapping round.
+    grade(session, "What is IAM?", "GOT_IT")
+        .andExpect(status().isOk())
+        .andExpect(jsonPath("$.session.position").value(0));
+    choose(session, "Serverless containers?", "Cloud Run")
+        .andExpect(status().isOk())
+        .andExpect(jsonPath("$.session.position").value(1));
+    move(session, 2).andExpect(status().isOk());
+    // A replay leaves the position where it is.
+    grade(session, "What is IAM?", "GOT_IT")
+        .andExpect(status().isOk())
+        .andExpect(jsonPath("$.session.position").value(2));
     choose(session, "Serverless containers?", "GKE")
         .andExpect(status().isConflict())
         .andExpect(jsonPath("$.detail").value(StudyService.ALREADY_ANSWERED));
@@ -351,7 +362,7 @@ class StudyApiTests {
   }
 
   @Test
-  void resendingTheLastAnswerReplaysItsResultWithoutCountingItTwice() throws Exception {
+  void resendingAnAnswerReplaysItsResultWithoutCountingItTwice() throws Exception {
     // The first response was lost (proxy error, reset); the retry still gets the feedback.
     String session = fromGcp();
     choose(session, "Serverless containers?", "GKE").andExpect(status().isOk());

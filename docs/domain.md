@@ -38,7 +38,7 @@ Rejected: strict hierarchy only (one-home paralysis), free tags only (duplicates
 | `question_topic` | Many-to-many link | question_id, topic_id, owner_id (the primary topic is `question.primary_topic_id`, which must be one of these) |
 | `quiz` | Fixed list or saved filter | id, owner_id, name, description, kind (FIXED / DYNAMIC), filter_json, created_at |
 | `quiz_question` | Questions in a fixed quiz | quiz_id, question_id, position |
-| `study_session` | One run of a review or quiz | id, owner_id, kind (REVIEW / QUIZ / ADHOC), question_order, current_index, started_at, finished_at; `quiz_id` comes with saved quizzes (additive) |
+| `study_session` | One run of a review or quiz | id, owner_id, kind (REVIEW / QUIZ / ADHOC), question_order, current_index (the position: where you are; answers can come in any order, #124), started_at, finished_at; `quiz_id` comes with saved quizzes (additive) |
 | `attempt` | One answer to one question | id, session_id, owner_id, question_id, outcome (CORRECT / PARTIAL / WRONG), given_answer, graded_by (SELF / AUTO / AI), answered_at |
 | `review_state` | Spaced-repetition schedule per user + question ([M3](specs/M3-daily-review.md)) | owner_id, question_id (key), enrolled_at, introduced_at, last_reviewed_at, due_at (null while new), interval_days, ease, reps, lapses, learn_next |
 

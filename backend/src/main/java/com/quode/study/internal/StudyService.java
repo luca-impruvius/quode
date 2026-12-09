@@ -60,8 +60,8 @@ class StudyService {
       "Start a quiz with 1–100 topicIds or questionIds, count 1–2,000 or none for all (up to"
           + " 2,000), mode ALL, UNSEEN or MISSED.";
   static final String NONE_MATCH = "No questions to study here yet.";
-  static final String OUT_OF_ORDER =
-      "This isn't the question the quiz is on. Reload to continue where it is.";
+  static final String NOT_IN_SESSION =
+      "This question isn't part of this session. Reload to continue where it is.";
   static final String ALREADY_ANSWERED =
       "You've answered this question already; an answer can't be changed. Reload to see it.";
   static final String BAD_POSITION = "Go to a question of this session: 0 to total − 1.";
@@ -217,7 +217,7 @@ class StudyService {
     }
     int index = input.questionId() == null ? -1 : session.order().indexOf(input.questionId());
     if (index < 0) {
-      throw new ConflictException(OUT_OF_ORDER);
+      throw new ConflictException(NOT_IN_SESSION);
     }
     StudyQuestion question =
         catalog.find(ownerId, List.of(input.questionId())).get(input.questionId());
@@ -523,9 +523,11 @@ class StudyService {
         session.finishedAt());
   }
 
-  // given_answer is the JSON written by grade(): ["id",...] for choices, "GRADE" for the rest.
+  // given_answer is the JSON written by grade(): ["id",...] for choices, "GRADE" for the rest. The
+  // feedback follows the question as it is now (edited mid-quiz, rule 8); the outcome is the stored
+  // one, and a chosen option since removed simply isn't shown.
   private static StoredAnswer storedAnswer(StudyQuestion question, Graded stored) {
-    String given = stored.given() == null ? "" : stored.given();
+    String given = stored.given() == null ? "null" : stored.given();
     List<UUID> selected = new ArrayList<>();
     String grade = null;
     if (given.startsWith("[")) {
@@ -534,7 +536,7 @@ class StudyService {
           selected.add(UUID.fromString(part));
         }
       }
-    } else {
+    } else if (given.startsWith("\"")) {
       grade = given.replace("\"", "");
     }
     List<UUID> correct =
