@@ -151,6 +151,33 @@ export const messages = {
     quit: 'Quizzes',
     progress: (n: number, total: number) => `${n} / ${total}`,
     progressLong: (n: number, total: number) => `Question ${n} of ${total}`,
+    stats: {
+      correct: (n: number) => `${n} right`,
+      partial: (n: number) => `${n} partly`,
+      wrong: (n: number) => `${n} missed`,
+      left: (n: number) => `${n} left`,
+    },
+    skip: 'Skip',
+    questions: 'Questions',
+    questionsLong: 'All questions in this session',
+    states: {
+      UNANSWERED: 'not answered',
+      SKIPPED: 'skipped',
+      CORRECT: 'right',
+      PARTIAL: 'partly right',
+      WRONG: 'missed',
+    },
+    goTo: (n: number, state: string) => `Question ${n}, ${state}`,
+    here: 'you are here',
+    onlyOpen: 'Only unanswered',
+    finishNow: 'Finish now',
+    finishNowHint: (n: number) =>
+      n === 1
+        ? "1 question isn't answered yet; it won't count."
+        : `${n} questions aren't answered yet; they won't count.`,
+    yourGrade: (grade: string) => `You graded: ${grade}`,
+    locked: "Answered: an answer can't be changed.",
+    partly: 'Partly right',
     check: 'Check',
     checking: 'Checking…',
     reveal: 'Reveal answer',

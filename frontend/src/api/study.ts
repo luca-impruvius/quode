@@ -8,6 +8,8 @@ export type QuestionCard = components['schemas']['QuestionCard'];
 export type AnswerResult = components['schemas']['AnswerResult'];
 export type FinishResult = components['schemas']['FinishResult'];
 export type StartSession = components['schemas']['StartSession'];
+export type StoredAnswer = components['schemas']['StoredAnswer'];
+export type QuestionState = 'UNANSWERED' | 'SKIPPED' | 'CORRECT' | 'PARTIAL' | 'WRONG';
 export type QuizMode = 'ALL' | 'UNSEEN' | 'MISSED';
 export type SelfGrade = 'GOT_IT' | 'PARTIAL' | 'MISSED';
 
@@ -40,6 +42,12 @@ export const studyApi = {
         ...(args.selectedOptionIds ? { selectedOptionIds: args.selectedOptionIds } : {}),
         ...(args.grade ? { grade: args.grade } : {}),
       },
+    }),
+  // Skip, or go back to any question (an answered one comes back read-only).
+  move: (args: { id: string; position: number }) =>
+    apiSend('put', '/v1/study/sessions/{id}/position', {
+      path: { id: args.id },
+      body: { position: args.position },
     }),
   finish: (id: string) => apiSend('post', '/v1/study/sessions/{id}/finish', { path: { id } }),
 };
