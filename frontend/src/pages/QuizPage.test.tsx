@@ -627,6 +627,8 @@ describe('Quizzes tab', () => {
     expect(within(list).getAllByRole('checkbox')).toHaveLength(2);
 
     await user.clear(search);
+    // The live region is there before it has anything to say, so the message gets announced.
+    expect(screen.getByRole('status')).toBeEmptyDOMElement();
     await user.type(search, 'rust');
     expect(screen.getByRole('status')).toHaveTextContent(q.noMatch('rust'));
   });

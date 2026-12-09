@@ -66,8 +66,10 @@ export function TopicPickerSheet({
         className={`-mt-space-2 overflow-y-auto ${rows.length > 8 ? 'h-[50dvh]' : 'max-h-[50dvh]'}`}
       >
         {/* Always there, so screen readers announce the text when it appears. */}
-        <p role="status" className="px-space-2 pt-space-3 text-ink-muted empty:hidden">
-          {shown.length === 0 ? m.noMatch(text.trim()) : ''}
+        <p role="status" className="text-ink-muted">
+          {shown.length === 0 && (
+            <span className="block px-space-2 pt-space-3">{m.noMatch(text.trim())}</span>
+          )}
         </p>
         {shown.length > 0 && (
           <ul aria-label={m.topics}>
