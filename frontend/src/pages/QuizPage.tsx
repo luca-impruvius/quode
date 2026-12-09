@@ -262,8 +262,10 @@ function Card({ card, feedback, busy, error, last, onChoose, onGrade, onNext }: 
   const button = 'min-h-12 rounded-md border-bold border-outline px-space-4 font-semibold';
   // The screen's one action (design-system/README.md): shadow-pop, lifted a pixel under the mouse,
   // pressed flat. Hover only where there is a mouse: Tailwind's hover needs (hover: hover).
-  const primary = `${button} bg-accent text-on-accent shadow-pop transition-[translate,box-shadow] duration-100 ease-out enabled:hover:-translate-x-px enabled:hover:-translate-y-px enabled:active:translate-x-0.5 enabled:active:translate-y-0.5 enabled:active:shadow-none`;
-  const secondary = `${button} transition-[background-color,translate] duration-100 ease-out hover:bg-surface active:translate-y-0.5 active:bg-surface-sunken`;
+  const primary = `${button} bg-accent text-on-accent shadow-pop transition-[translate,box-shadow] duration-100 ease-out enabled:hover:-translate-x-px enabled:hover:-translate-y-px enabled:active:translate-x-[2px] enabled:active:translate-y-[2px] enabled:active:shadow-none`;
+  // Sending: Check stays pressed down until the answer arrives.
+  const pressed = `${button} bg-accent text-on-accent translate-x-[2px] translate-y-[2px] shadow-none`;
+  const secondary = `${button} transition-[background-color,translate] duration-100 ease-out hover:bg-surface active:translate-y-[2px] active:bg-surface-sunken`;
   return (
     <article aria-labelledby={promptId} className="flex flex-1 animate-enter flex-col gap-space-4">
       <div
@@ -291,7 +293,7 @@ function Card({ card, feedback, busy, error, last, onChoose, onGrade, onNext }: 
             const state = !answered
               ? picked
                 ? 'border-outline bg-surface-sunken'
-                : 'border-line has-enabled:hover:bg-surface'
+                : 'border-line has-[input:enabled]:hover:bg-surface'
               : correct.has(option.id)
                 ? 'animate-pop border-correct bg-correct-bg'
                 : picked
@@ -301,7 +303,7 @@ function Card({ card, feedback, busy, error, last, onChoose, onGrade, onNext }: 
               <label
                 key={option.id}
                 // Open options answer the mouse: pointer, outline, a 2px lift; pressed sits back down.
-                className={`flex min-h-12 items-start gap-space-3 rounded-md border-bold p-space-3 transition-[background-color,border-color,opacity,translate] duration-150 ease-out has-focus-visible:outline-3 has-focus-visible:outline-focus has-enabled:cursor-pointer has-enabled:hover:-translate-y-0.5 has-enabled:hover:border-outline has-enabled:active:translate-y-0 has-enabled:active:bg-surface-sunken ${state}`}
+                className={`flex min-h-12 items-start gap-space-3 rounded-md border-bold p-space-3 transition-[background-color,border-color,opacity,translate] duration-150 ease-out has-focus-visible:outline-3 has-focus-visible:outline-focus has-[input:enabled]:cursor-pointer has-[input:enabled]:hover:-translate-y-[2px] has-[input:enabled]:hover:border-outline has-[input:enabled]:active:translate-y-0 has-[input:enabled]:active:bg-surface-sunken ${state}`}
               >
                 <input
                   type={multiple ? 'checkbox' : 'radio'}
@@ -373,7 +375,7 @@ function Card({ card, feedback, busy, error, last, onChoose, onGrade, onNext }: 
             aria-disabled={busy}
             aria-busy={busy}
             onClick={() => onChoose(chosen)}
-            className={`${busy ? `${button} bg-accent text-on-accent shadow-pop` : primary} flex items-center justify-center gap-space-2 disabled:primary-disabled aria-busy:cursor-progress`}
+            className={`${busy ? pressed : primary} flex items-center justify-center gap-space-2 disabled:primary-disabled aria-busy:cursor-progress`}
           >
             {busy && (
               <LoaderCircle

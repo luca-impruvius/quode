@@ -40,6 +40,16 @@ Short, plain and a little warm. The duck may be playful; the interface copy is n
 - Depth comes from outlines, not blur. `shadow-pop` is the only shadow, reserved for the primary action; pressing removes it and shifts the button 2px down-right.
 - A button that can't be pressed yet goes quiet: `surface-sunken` fill, `ink-muted` text, `line` border, no shadow. Never a faded yellow, which reads as muddy olive on the dark theme.
 
+## Motion and hover
+
+- Motion is feedback, never a show: 100–250ms, ease-out, a few pixels at most.
+- Hover only where there is a mouse (`@media (hover: hover)`, Tailwind's `hover:`); touch gets the press only, so nothing depends on hovering.
+- The primary action lifts 1px up-left under the mouse and presses flat (no shadow, 2px down-right); while it is sending it stays pressed.
+- An open answer option under the mouse: pointer cursor, `outline` border, `surface` fill, a 2px lift; pressed sits back down on `surface-sunken`. Nothing changes once it is answered or being sent.
+- Outlined buttons: `surface` fill on hover, 2px down on press.
+- A new card rises in (8px, 200ms); an outcome, explanation or Next fades up (4px, 200ms); the right option pops once (scale 1.02, 250ms).
+- `prefers-reduced-motion: reduce` turns all animation and transitions off; states still change, at once.
+
 ## Spacing
 
 A 4px base: `space-1` 4 … `space-6` 32. Screens use a `space-4` (16px) side gutter; sections are `space-5` apart.
