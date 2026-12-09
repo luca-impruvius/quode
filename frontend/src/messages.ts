@@ -123,9 +123,20 @@ export const messages = {
   quizzes: {
     title: 'Quizzes',
     start: 'Start a quiz',
-    topic: 'Topic',
-    chooseTopic: 'Choose a topic',
+    topics: 'Topics',
+    chooseTopics: 'Choose topics',
+    changeTopics: 'Change topics',
     chooseTopicFirst: 'Choose a topic to start.',
+    removeTopic: (path: string) => `Remove ${path}`,
+    // Topics can share questions, so for several the sum is only an upper bound.
+    choiceSize: (n: number, several: boolean) =>
+      `${several ? 'Up to ' : ''}${n} ${n === 1 ? 'question' : 'questions'}`,
+    searchTopics: 'Search topics',
+    noMatch: (text: string) => `No topic matches “${text}”.`,
+    questions: (n: number) => (n === 1 ? '1 question' : `${n} questions`),
+    includedWith: (path: string) => `Included with ${path}`,
+    done: (n: number) => (n === 0 ? 'Done' : `Done (${n})`),
+    clear: 'Clear',
     count: 'How many',
     counts: { '10': '10', '20': '20', '50': '50', all: 'All' },
     mode: 'Which',
