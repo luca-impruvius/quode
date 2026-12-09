@@ -304,6 +304,28 @@ export const messages = {
     staleHint: 'Your text stays here until you reload. Copy what you need first.',
     reload: 'Reload latest',
   },
+  // Ask AI (#116): the question as a prompt for an AI chat, shared on a phone, copied elsewhere.
+  askAi: {
+    share: 'Ask AI',
+    copy: 'Copy for AI',
+    shareHint: 'Shares the question as a prompt for an AI app.',
+    copyHint: 'Copies the question as a prompt for an AI chat.',
+    copied: 'Copied. Paste it into your AI chat.',
+    copyFailed: "Couldn't copy here. The prompt is below: select it and copy it.",
+    promptLabel: 'Prompt for AI',
+    prompt: {
+      introChoice:
+        'Explain this quiz question to me: why the right answer is right and why the other options are wrong.',
+      introCard: 'Explain this question and its answer to me.',
+      topic: (path: string) => `Topic: ${path}`,
+      question: 'Question:',
+      options: 'Options:',
+      right: '(right answer)',
+      mine: '(my choice)',
+      answer: 'Answer:',
+      explanation: 'Explanation from my notes:',
+    },
+  },
   question: {
     back: 'Library',
     panel: 'Selected question',

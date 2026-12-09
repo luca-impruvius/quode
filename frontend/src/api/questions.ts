@@ -10,14 +10,19 @@ export type QuestionInput = components['schemas']['QuestionInput'];
 
 export const questionKey = (id: string) => ['questions', id] as const;
 
+/** Reading one question, shared by useQuestion and one-off reads (Ask AI waits for it). */
+export const questionQuery = (id: string) => ({
+  queryKey: questionKey(id),
+  queryFn: () => apiGet('/v1/questions/{id}', { path: { id } }),
+});
+
 /**
  * One question. `live: false` (the editor) loads it once and never refetches in the background, so
  * a form built from it keeps the user's typing; only an explicit refetch updates it.
  */
 export function useQuestion(id: string | undefined, { live = true }: { live?: boolean } = {}) {
   return useQuery({
-    queryKey: questionKey(id ?? ''),
-    queryFn: () => apiGet('/v1/questions/{id}', { path: { id: id ?? '' } }),
+    ...questionQuery(id ?? ''),
     enabled: id !== undefined,
     // A missing question won't appear on a retry.
     retry: false,

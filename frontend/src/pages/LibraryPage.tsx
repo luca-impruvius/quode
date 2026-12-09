@@ -14,6 +14,7 @@ import { topicPaths, useTopics } from '../api/topics';
 import { useDesktop } from '../app/useDesktop';
 import { ErrorNotice } from '../components/ErrorNotice';
 import { Sheet } from '../components/Sheet';
+import { copyText } from '../lib/clipboard';
 import { messages } from '../messages';
 import { QuestionPanel } from './QuestionDetailPage';
 
@@ -452,13 +453,7 @@ const toJson = (file: unknown) => JSON.stringify(file, null, 2);
  * exists the write starts at once with the file still loading (ClipboardItem with a promise).
  */
 function copyExport(file: Promise<unknown>): Promise<void> {
-  if (typeof ClipboardItem !== 'undefined' && navigator.clipboard?.write) {
-    const blob = file.then((f) => new Blob([toJson(f)], { type: 'text/plain' }));
-    // The browser may refuse before reading the item; the caller handles the export's own error.
-    blob.catch(() => undefined);
-    return navigator.clipboard.write([new ClipboardItem({ 'text/plain': blob })]);
-  }
-  return file.then((f) => navigator.clipboard.writeText(toJson(f)));
+  return copyText(file.then(toJson));
 }
 
 /** Export of the Needs-answer list (M2): download or copy the import JSON with ids. */
