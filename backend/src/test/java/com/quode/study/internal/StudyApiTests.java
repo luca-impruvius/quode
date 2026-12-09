@@ -253,6 +253,7 @@ class StudyApiTests {
         .andExpect(status().isOk())
         .andExpect(jsonPath("$.outcome").value("WRONG"))
         .andExpect(jsonPath("$.correctOptionIds[0]").value(option("Cloud Run").toString()))
+        .andExpect(jsonPath("$.explanationMd").value("No cluster."))
         .andExpect(jsonPath("$.session.answered").value(1))
         .andExpect(jsonPath("$.session.current.promptMd").value("Managed databases?"));
     choose(session, "Managed databases?", "Cloud SQL", "Spanner").andExpect(status().isOk());
@@ -263,6 +264,7 @@ class StudyApiTests {
     grade(session, "What is IAM?", "partial")
         .andExpect(status().isOk())
         .andExpect(jsonPath("$.outcome").value("PARTIAL"))
+        .andExpect(jsonPath("$.answerMd").value("Access control."))
         .andExpect(jsonPath("$.session.current").doesNotExist());
 
     assertThat(

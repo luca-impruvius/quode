@@ -208,14 +208,13 @@ class StudyService {
     if (session.finishedAt() != null) {
       throw new ConflictException(FINISHED);
     }
+    if (input.questionId() == null) {
+      throw new ConflictException(OUT_OF_ORDER);
+    }
+    int index = session.currentIndex();
     boolean current =
-        session.currentIndex() < session.order().size()
-            && input.questionId() != null
-            && session.order().get(session.currentIndex()).equals(input.questionId());
-    boolean last =
-        session.currentIndex() > 0
-            && input.questionId() != null
-            && session.order().get(session.currentIndex() - 1).equals(input.questionId());
+        index < session.order().size() && session.order().get(index).equals(input.questionId());
+    boolean last = index > 0 && session.order().get(index - 1).equals(input.questionId());
     if (!current && !last) {
       throw new ConflictException(OUT_OF_ORDER);
     }
@@ -226,12 +225,15 @@ class StudyService {
     }
     Graded graded = grade(question, input);
     if (!current) {
-      // A retry whose first response was lost: replay the same answer's result, count it once.
-      // A different answer (another tab) still conflicts.
-      if (!graded.equals(lastAttempt(id, question.id()))) {
+      // A retry whose first response was lost: the same answer gets its stored result back and
+      // is counted once. A different answer (another tab) still conflicts.
+      Graded stored = storedAttempt(id, question.id());
+      if (stored == null
+          || !graded.given().equals(stored.given())
+          || !graded.by().equals(stored.by())) {
         throw new ConflictException(OUT_OF_ORDER);
       }
-      return result(ownerId, id, question, graded.outcome());
+      return result(ownerId, id, question, stored.outcome());
     }
     Timestamp answeredAt =
         jdbc.queryForObject(
@@ -268,12 +270,12 @@ class StudyService {
         view(ownerId, find(ownerId, id, false)));
   }
 
-  private Graded lastAttempt(UUID sessionId, UUID questionId) {
+  // At most one: an attempt is unique per session and question.
+  private Graded storedAttempt(UUID sessionId, UUID questionId) {
     return jdbc
         .query(
             "select outcome, given_answer, graded_by from attempt"
-                + " where session_id = :session and question_id = :question"
-                + " order by answered_at desc, id desc limit 1",
+                + " where session_id = :session and question_id = :question",
             new MapSqlParameterSource("session", sessionId).addValue("question", questionId),
             (rs, n) ->
                 new Graded(
