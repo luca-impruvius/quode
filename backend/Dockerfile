@@ -22,7 +22,8 @@ COPY --from=build /extracted/spring-boot-loader/ ./
 COPY --from=build /extracted/snapshot-dependencies/ ./
 COPY --from=build /extracted/application/ ./
 USER quode
-ENV SPRING_PROFILES_ACTIVE=prod \n    PORT=8080
+ENV SPRING_PROFILES_ACTIVE=prod \
+    PORT=8080
 EXPOSE 8080
 # The JRE image has no curl or wget: a plain HTTP/1.0 request through bash's /dev/tcp.
 HEALTHCHECK --interval=15s --timeout=3s --start-period=90s --retries=4 \

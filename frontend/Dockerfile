@@ -15,10 +15,18 @@ RUN npm run build
 FROM caddy:2-alpine
 # Runs as an unprivileged user. Caddy ships with the "bind ports below 1024" capability, which an
 # unprivileged process can't start with in some sandboxes; it isn't needed on port 8080.
-RUN apk add --no-cache libcap     && setcap -r /usr/bin/caddy     && apk del libcap     && addgroup -S -g 10001 quode     && adduser -S -D -H -u 10001 -G quode quode     && mkdir -p /data /config     && chown -R quode:quode /data /config
+RUN apk add --no-cache libcap \
+    && setcap -r /usr/bin/caddy \
+    && apk del libcap \
+    && addgroup -S -g 10001 quode \
+    && adduser -S -D -H -u 10001 -G quode quode \
+    && mkdir -p /data /config \
+    && chown -R quode:quode /data /config
 COPY frontend/Caddyfile /etc/caddy/Caddyfile
 COPY --from=build /workspace/frontend/dist /srv
-ENV PORT=8080     BACKEND_URL=http://backend:8080
+ENV PORT=8080 \
+    BACKEND_URL=http://backend:8080
 USER quode
 EXPOSE 8080
-HEALTHCHECK --interval=15s --timeout=3s --start-period=10s --retries=3     CMD wget -q -O /dev/null "http://127.0.0.1:${PORT}/healthz" || exit 1
+HEALTHCHECK --interval=15s --timeout=3s --start-period=10s --retries=3 \
+    CMD wget -q -O /dev/null "http://127.0.0.1:${PORT}/healthz" || exit 1

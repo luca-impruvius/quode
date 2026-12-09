@@ -17,7 +17,7 @@ Living document. Constraint: total running cost ≤ €6/month; free plans every
 | Hosting | Test deployment on Luca's shared Contabo VPS (6 vCPU, 12 GB RAM, Ubuntu 26.04) running Dokploy (Docker Swarm, Traefik); domain `quode.dev.quode.app`. Runbook: `docs/runbooks/dokploy.md` | 0046 |
 | Reverse proxy | Traefik (Dokploy) for HTTPS and the domain; the frontend's Caddy serves the app and forwards `/api` (single origin) | 0020, 0046 |
 | Domain & DNS | `quode.app` at Cloudflare Registrar; Cloudflare DNS, DNS only (no proxy) | 0020, 0040 |
-| Backups | Nightly `pg_dump` to Cloudflare R2 (EU), 14-day lifecycle | 0036 |
+| Backups | Dokploy's scheduled database backups to Cloudflare R2 (EU), 14 kept (`docs/runbooks/dokploy.md`) | 0036, 0046 |
 | Code, tasks, CI/CD | Public GitHub repo, GitHub Issues + Projects, GitHub Actions | 0021, 0024 |
 | Time | UTC `timestamptz`; per-user time zone for "today" | 0029 |
 
@@ -43,7 +43,7 @@ flowchart LR
 - **One origin.** Caddy serves the React app at `/` and forwards `/api/*` to the backend. No CORS; the login cookie is first-party everywhere, including Safari.
 - **Installable app (PWA, M4).** vite-plugin-pwa builds a service worker that precaches the app shell only. `/api/*` is never cached and is excluded from the navigation fallback, so sign-in, logout and data always go to the server. A new deploy waits behind a "New version available" bar; the app never reloads on its own. Caddy must keep `sw.js`, `workbox-*.js` and `manifest.webmanifest` at `Cache-Control: no-cache` (today the catch-all does this); a long cache there would freeze phones on an old version. Emergency: build once with vite-plugin-pwa's `selfDestroying: true` to remove the worker from every client.
 - **Postgres** is a Dokploy database on the internal network, never exposed to the internet. Flyway migrates it when the backend starts.
-- **Portability.** Moving hosts = copy the Compose setup, restore a dump, repoint DNS.
+- **Portability.** Moving hosts = run the same two images behind any HTTPS proxy with the variables from `docs/runbooks/dokploy.md`, restore a dump, repoint DNS.
 
 ## 4. Authentication flow
 
@@ -91,7 +91,7 @@ Each module is a top-level package. Its root package holds the public API (servi
 - Non-root deploy user; SSH keys only; root and password login disabled. `deploy` is in the `docker` group, which is root-equivalent; acceptable because SSH is keys-only.
 - Firewall: only 22, 80, 443. Automatic security updates for Ubuntu packages (security sources only, no automatic reboot); Docker's packages are upgraded by hand monthly. fail2ban on SSH.
 - Docker publishes ports past ufw, so only Caddy publishes ports on public interfaces (80/443); Postgres publishes only `127.0.0.1:5432` and the backend only `127.0.0.1:8081` (Actuator).
-- Compose services restart automatically; health via `/api/health` (public, status only). All Actuator endpoints (`health`, `info`, `loggers`) are on management port 8081, bound to `MANAGEMENT_SERVER_ADDRESS` (default `127.0.0.1`); in the container it is published on the host's localhost only and reached through an SSH tunnel.
+- Dokploy restarts unhealthy containers (image health checks); health via `/api/health` (public, status only). All Actuator endpoints (`health`, `info`, `loggers`) are on management port 8081, bound to `MANAGEMENT_SERVER_ADDRESS` (default `127.0.0.1`), reachable only from the backend container's terminal in Dokploy.
 - Secrets only in the server's `.env` and the GitHub `production` environment (deploy key, server address, host key). The deploy key is restricted to `deploy.sh` in `authorized_keys` (ADR-0042).
 - Container memory limits: Caddy 256 MB, backend 1280 MB (heap 65% of it, about 830 MB; it restarts on out-of-memory), Postgres 1 GB; about 1.5 GB is left for the system and the nightly dump.
 
@@ -102,7 +102,7 @@ Each module is a top-level package. Its root package holds the public API (servi
 - Monthly: copy the latest dump to the laptop (a copy outside Cloudflare).
 - Provider snapshots are not part of the plan: the R2 dumps are the backup (ADR-0040).
 - Restore test in M0 and after every Postgres upgrade. Target: a lost server is rebuilt in under one hour.
-- Scripts in `deploy/backup/`, run by the deploy user's cron; the upload uses the `rclone/rclone` image (MIT). healthchecks.io alerts on a failed or missing backup and on disk use of 80% or more; UptimeRobot checks `/api/health` every 5 minutes. Setup and restore: `deploy/README.md`.
+- Since ADR-0046, Dokploy's database backups replace the scripts in `deploy/backup/` (the old server's cron); the upload uses the `rclone/rclone` image (MIT). healthchecks.io alerts on a failed or missing backup and on disk use of 80% or more; UptimeRobot checks `/api/health` every 5 minutes. Setup and restore: `deploy/README.md`.
 
 ## 9. CI/CD
 

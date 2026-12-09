@@ -25,7 +25,7 @@ Never commit real values; they live only in Dokploy.
 | Name | What it does | Example |
 |---|---|---|
 | `PORT` | Port Spring listens on (optional, default 8080) | `8080` |
-| `DB_URL` | JDBC address of the Dokploy database: its **Internal Host**, port and database name | `jdbc:postgresql://quode-db-abc123:5432/quode` |
+| `DB_URL` | JDBC address of the Dokploy database, built from its **Internal Host** (not its "Internal Connection URL", which has another format and breaks startup) | `jdbc:postgresql://quode-db-abc123:5432/quode` |
 | `DB_USER` | Database user (from the database's page) | `quode` |
 | `DB_PASSWORD` | Database password (from the database's page) | `long-random-password` |
 | `GOOGLE_CLIENT_ID` | Google OAuth client ID | `1234-abc.apps.googleusercontent.com` |
@@ -39,7 +39,7 @@ Never commit real values; they live only in Dokploy.
 | Name | What it does | Example |
 |---|---|---|
 | `PORT` | Port Caddy listens on (optional, default 8080) | `8080` |
-| `BACKEND_URL` | The backend's address on the internal network: `http://` + its **App Name** + `:8080` | `http://quode-backend-def456:8080` |
+| `BACKEND_URL` | The backend's address on the internal network: `http://` + its **App Name** + `:` + the backend's `PORT` (8080) | `http://quode-backend-def456:8080` |
 
 ## Google sign-in
 
@@ -50,18 +50,25 @@ In Google Cloud Console > Google Auth Platform > Clients, the client used here n
 
 ## Setting it up in Dokploy (once)
 
+Memory limits: Dokploy's Advanced > Resources fields take bytes. 512 MB = `536870912`, 768 MB = `805306368`, 128 MB = `134217728`.
+
+0. **Before you start:**
+   - Dokploy is linked to GitHub (Settings > Git > GitHub: the Dokploy GitHub App installed with access to `luca-impruvius/quode`);
+   - `quode.dev.quode.app` resolves to the server's IP (a `*.dev.quode.app` record at Cloudflare, DNS only, not proxied), otherwise Let's Encrypt can't issue the certificate.
 1. **Project.** Projects > **Create Project**, name `quode`.
 2. **Database.** In the project, **Create Service** > **Database** > **PostgreSQL**:
    - name `quode-db`, database name `quode`, user `quode`, a long random password, image `postgres:18`;
+   - Environment: `PGDATA=/var/lib/postgresql/data`. PostgreSQL 18 images keep their data under `/var/lib/postgresql/18/docker` by default, outside the volume Dokploy mounts at `/var/lib/postgresql/data`, so without this line a redeploy could lose the data;
    - **Create**, then **Deploy**;
+   - check once that the data survives: after the backend's first start (step 3), redeploy `quode-db` and confirm the app still signs in and shows its data;
    - from its page, note the **Internal Host** (for `DB_URL`);
-   - Advanced > Resources: memory limit 512 MB.
+   - Advanced > Resources: memory limit 512 MB (`536870912`).
 3. **Backend.** **Create Service** > **Application**, name `quode-backend`:
    - General > Provider **GitHub**: repository `luca-impruvius/quode`, branch `main`;
    - Build Type **Dockerfile**: Docker File `backend/Dockerfile`, Docker Context Path `.` (the repository root);
    - Watch Paths (if offered): `backend/**`;
    - Environment: the backend variables above, one `NAME=value` per line, **Save**;
-   - Advanced > Resources: memory limit 768 MB;
+   - Advanced > Resources: memory limit 768 MB (`805306368`);
    - no domain;
    - **Deploy**. The first build takes a few minutes. In Logs, wait for `Started QuodeApplication`;
    - note its **App Name** from the General tab (for `BACKEND_URL`).
@@ -69,7 +76,7 @@ In Google Cloud Console > Google Auth Platform > Clients, the client used here n
    - same repository and branch; Build Type **Dockerfile**: `frontend/Dockerfile`, context `.`;
    - Watch Paths (if offered): `frontend/**`, `design-system/**`;
    - Environment: `BACKEND_URL=http://<backend App Name>:8080`;
-   - Advanced > Resources: memory limit 128 MB;
+   - Advanced > Resources: memory limit 128 MB (`134217728`);
    - Domains > **Add Domain**: host `quode.dev.quode.app`, path `/`, container port `8080`, **HTTPS** on, certificate **Let's Encrypt**;
    - **Deploy**.
 5. **Auto deploy.** On both applications, turn on **Autodeploy**: every push to `main` rebuilds the application whose files changed.

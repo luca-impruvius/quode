@@ -94,10 +94,12 @@ jobs:
 
   # Runs deploy/deploy.sh on the server through a key that can run nothing else (ADR-0042). The
   # script checks health and rolls back by itself if the new version is unhealthy.
+  # Off since ADR-0046: the old server is gone and Dokploy builds and deploys from GitHub itself.
+  # Kept, not deleted, until Luca decides; remove "false &&" to turn it back on.
   deploy:
     needs: publish
     if: >-
-      !cancelled() && github.ref == 'refs/heads/main' &&
+      false && !cancelled() && github.ref == 'refs/heads/main' &&
       (needs.publish.result == 'success' ||
        (github.event_name == 'workflow_dispatch' && inputs.tag != '' && needs.publish.result == 'skipped'))
     runs-on: ubuntu-latest
