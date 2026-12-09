@@ -26,6 +26,18 @@ export function fromView(q: QuestionView): PromptQuestion {
   };
 }
 
+/** Only the prompt: a missed question whose stored copy can't load. */
+export function fromPromptOnly(promptMd: string): PromptQuestion {
+  return {
+    type: 'FLASHCARD',
+    promptMd,
+    options: [],
+    answerMd: null,
+    explanationMd: null,
+    topicPath: null,
+  };
+}
+
 /**
  * From a quiz card once checked or revealed: options in the card's order, marked from the answer's
  * result. The stored question, when loaded, adds the topic.

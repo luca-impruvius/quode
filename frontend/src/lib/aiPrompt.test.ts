@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import type { QuestionCard } from '../api/study';
 import { questionView } from '../test/questionFixtures';
-import { buildAiPrompt, fromCard, fromView } from './aiPrompt';
+import { buildAiPrompt, fromCard, fromPromptOnly, fromView } from './aiPrompt';
 
 const choice = questionView({
   type: 'SINGLE_CHOICE',
@@ -35,6 +35,12 @@ describe('Ask AI prompt', () => {
         'Question:\nHow does **HashMap** handle collisions?',
         'Answer:\nEntries are **chained**.',
       ].join('\n\n'),
+    );
+  });
+
+  it('asks about the prompt alone when that is all there is', () => {
+    expect(buildAiPrompt(fromPromptOnly('What is IAM?'))).toBe(
+      'Explain this question and its answer to me.\n\nQuestion:\nWhat is IAM?',
     );
   });
 

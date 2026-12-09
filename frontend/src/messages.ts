@@ -307,8 +307,8 @@ export const messages = {
   askAi: {
     share: 'Ask AI',
     copy: 'Copy for AI',
-    shareHint: 'Shares the question, its answer and explanation as a prompt for an AI app.',
-    copyHint: 'Copies the question, its answer and explanation as a prompt for an AI chat.',
+    shareHint: 'Shares the question as a prompt for an AI app.',
+    copyHint: 'Copies the question as a prompt for an AI chat.',
     copied: 'Copied. Paste it into your AI chat.',
     copyFailed: "Couldn't copy here. The prompt is below: select it and copy it.",
     promptLabel: 'Prompt for AI',

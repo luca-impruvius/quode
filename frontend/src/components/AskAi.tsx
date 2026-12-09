@@ -7,7 +7,8 @@ const a = messages.askAi;
 
 /**
  * A touch device that can share (#116): the share sheet sends the prompt straight to an AI app.
- * A desktop browser's share dialog is no help there: it copies instead.
+ * A desktop browser's share dialog is no help there: it copies instead. Read at each render, not
+ * followed (a convertible laptop switching modes is rare).
  */
 function shares(): boolean {
   return (
@@ -18,15 +19,16 @@ function shares(): boolean {
 }
 
 /**
- * Ask AI: the question as a ready prompt, shared on a phone and copied elsewhere. `text` builds it
- * at the click; it may wait for the question to load (it must not fail). The copy starts inside the
- * click, as Safari needs. Secondary style: the screen's accent stays its own.
+ * Ask AI: the question as a ready prompt, shared on a phone and copied elsewhere. `text(wait)` builds
+ * it at the click and must not fail. A copy may wait for the question to load (`wait` true): the
+ * write starts inside the click, as Safari needs. A share may not: the sheet opens only inside the
+ * tap, so `text(false)` answers at once with what is loaded. Secondary style: the screen's accent stays its own.
  */
 export function AskAi({
   text,
   describedBy,
 }: {
-  text: () => string | Promise<string>;
+  text: (wait: boolean) => string | Promise<string>;
   describedBy?: string;
 }) {
   const share = shares();
@@ -48,7 +50,7 @@ export function AskAi({
   async function run() {
     setCopied(false);
     setFailed(null);
-    const prompt = text();
+    const prompt = text(!share);
     if (share) {
       try {
         await navigator.share({ text: await prompt });
@@ -70,7 +72,7 @@ export function AskAi({
 
   const Icon = share ? Share : Copy;
   return (
-    <div className="flex flex-col gap-space-2">
+    <div className="flex flex-col">
       <button
         type="button"
         onClick={() => void run()}
@@ -83,12 +85,16 @@ export function AskAi({
       <span id={hintId} className="sr-only">
         {share ? a.shareHint : a.copyHint}
       </span>
-      <p role="status" className="type-body-sm text-ink-muted empty:hidden">
+      {/* Always in the page, so screen readers announce what appears in it. */}
+      <p role="status" className={copied ? 'mt-space-2 type-body-sm text-ink-muted' : undefined}>
         {copied ? a.copied : ''}
       </p>
       {failed !== null && (
         <>
-          <p role="alert" className="rounded-md bg-missed-bg px-space-4 py-space-3 text-ink">
+          <p
+            role="alert"
+            className="mt-space-2 rounded-md bg-missed-bg px-space-4 py-space-3 text-ink"
+          >
             {a.copyFailed}
           </p>
           <textarea
@@ -97,7 +103,7 @@ export function AskAi({
             value={failed}
             rows={6}
             aria-label={a.promptLabel}
-            className="scroll-mb-40 rounded-md border-2 border-outline bg-surface p-space-3 type-body-sm"
+            className="mt-space-2 scroll-mb-40 rounded-md border-2 border-outline bg-surface p-space-3 type-body-sm"
           />
         </>
       )}

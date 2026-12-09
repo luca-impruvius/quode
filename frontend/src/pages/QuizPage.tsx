@@ -3,7 +3,7 @@ import { ChevronLeft } from 'lucide-react';
 import { useEffect, useId, useRef, useState, type RefObject } from 'react';
 import { Link, useNavigate, useParams } from 'react-router';
 import { ApiError } from '../api/client';
-import { questionQuery, useQuestion, type QuestionView } from '../api/questions';
+import { questionKey, questionQuery, useQuestion, type QuestionView } from '../api/questions';
 import { reviewTodayKey, useAddToReview, useOutOfReview, useReviewToday } from '../api/review';
 import {
   rememberedQuiz,
@@ -20,7 +20,7 @@ import { AskAi } from '../components/AskAi';
 import { ErrorNotice } from '../components/ErrorNotice';
 import { Markdown } from '../components/Markdown';
 import { useMe } from '../app/useMe';
-import { buildAiPrompt, fromCard, fromView } from '../lib/aiPrompt';
+import { buildAiPrompt, fromCard, fromPromptOnly, fromView } from '../lib/aiPrompt';
 import { daysFromToday } from '../lib/days';
 import { messages } from '../messages';
 
@@ -420,14 +420,24 @@ function Card({ card, feedback, busy, error, last, onChoose, onGrade, onNext }: 
 }
 
 /**
- * The stored question for Ask AI: a quiz card lacks the topic, a missed question in the results
- * everything but its prompt. Loaded ahead, so a phone's share sheet opens inside the tap; a click
- * before it arrives waits for it. If it can't load, the prompt goes without it.
+ * Ask AI's prompt with the stored question: a quiz card lacks the topic, a missed question in the
+ * results everything but its prompt. Loaded ahead, once (not refetched when you come back from the
+ * AI app), so a phone's share sheet has it inside the tap. A copy before it arrives waits for it;
+ * a share goes without it, as does everything if it can't load.
  */
-function useStoredQuestion(id: string): () => Promise<QuestionView | undefined> {
-  useQuestion(id);
+function useStoredPrompt(
+  id: string,
+  build: (stored: QuestionView | undefined) => string,
+): (wait: boolean) => string | Promise<string> {
+  useQuestion(id, { live: false });
   const queryClient = useQueryClient();
-  return () => queryClient.ensureQueryData(questionQuery(id)).catch(() => undefined);
+  return (wait) => {
+    const cached = queryClient.getQueryData<QuestionView>(questionKey(id));
+    if (cached !== undefined || !wait) {
+      return build(cached);
+    }
+    return queryClient.ensureQueryData(questionQuery(id)).then(build, () => build(undefined));
+  };
 }
 
 /** Ask AI on an answered card; the stored question adds the topic. */
@@ -440,42 +450,24 @@ function QuizAskAi({
   result: AnswerResult | null;
   chosen: string[];
 }) {
-  const stored = useStoredQuestion(card.id);
-  return (
-    <AskAi
-      text={() => stored().then((view) => buildAiPrompt(fromCard(card, result, view), chosen))}
-    />
+  const text = useStoredPrompt(card.id, (stored) =>
+    buildAiPrompt(fromCard(card, result, stored), chosen),
   );
+  return <AskAi text={text} />;
 }
 
 /** A missed question in the results, with Ask AI: only its prompt if the question can't load. */
 function MissedQuestion({ id, promptMd }: { id: string; promptMd: string }) {
-  const stored = useStoredQuestion(id);
+  const text = useStoredPrompt(id, (stored) =>
+    buildAiPrompt(stored ? fromView(stored) : fromPromptOnly(promptMd)),
+  );
   const promptId = useId();
   return (
     <li className="flex flex-col gap-space-2 rounded-md bg-surface-sunken p-space-3 type-body-sm">
       <div id={promptId}>
         <Markdown text={promptMd} />
       </div>
-      <AskAi
-        describedBy={promptId}
-        text={() =>
-          stored().then((view) =>
-            buildAiPrompt(
-              view
-                ? fromView(view)
-                : {
-                    type: 'FLASHCARD',
-                    promptMd,
-                    options: [],
-                    answerMd: null,
-                    explanationMd: null,
-                    topicPath: null,
-                  },
-            ),
-          )
-        }
-      />
+      <AskAi describedBy={promptId} text={text} />
     </li>
   );
 }

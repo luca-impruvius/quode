@@ -23,12 +23,14 @@ afterEach(() => {
 describe('Ask AI', () => {
   it('copies the prompt on a desktop and says so', async () => {
     const user = userEvent.setup();
-    render(<AskAi text={() => 'Explain this.'} />);
+    const text = vi.fn(() => 'Explain this.');
+    render(<AskAi text={text} />);
 
     const button = screen.getByRole('button', { name: a.copy });
     expect(button).toHaveAccessibleDescription(a.copyHint);
     await user.click(button);
 
+    expect(text).toHaveBeenCalledWith(true);
     expect(await navigator.clipboard.readText()).toBe('Explain this.');
     expect(screen.getByRole('status')).toHaveTextContent(a.copied);
   });
@@ -49,13 +51,16 @@ describe('Ask AI', () => {
     const user = userEvent.setup();
     const share = vi.fn(() => Promise.resolve());
     touchScreen(share);
-    render(<AskAi text={() => 'Explain this.'} />);
+    const text = vi.fn(() => 'Explain this.');
+    render(<AskAi text={text} />);
 
     const button = screen.getByRole('button', { name: a.share });
     expect(button).toHaveAccessibleDescription(a.shareHint);
     await user.click(button);
 
     expect(share).toHaveBeenCalledWith({ text: 'Explain this.' });
+    // The sheet opens only inside the tap: no waiting for anything to load.
+    expect(text).toHaveBeenCalledWith(false);
     expect(screen.getByRole('status')).toBeEmptyDOMElement();
   });
 

@@ -139,6 +139,10 @@ describe('Desktop layout', () => {
       'status',
     );
     expect(screen.getByRole('link', { name: /HashMap/ })).toHaveAttribute('aria-current', 'true');
+
+    // Ask AI works from the panel too.
+    await user.click(within(panel).getByRole('button', { name: messages.askAi.copy }));
+    expect(await navigator.clipboard.readText()).toContain(question.promptMd);
   });
 
   it('keeps the selection when a filter changes, and explains an unknown one', async () => {
