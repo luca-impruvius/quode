@@ -390,6 +390,9 @@ describe('Quiz', () => {
     await user.click(screen.getByRole('button', { name: m.check }));
     const checking = await screen.findByRole('button', { name: m.checking });
     expect(checking).toHaveAttribute('aria-busy', 'true');
+    // Sending, Check stays pressed down: no shadow, no hover lift.
+    expect(checking).toHaveClass('shadow-none', 'translate-x-[2px]', 'translate-y-[2px]');
+    expect(checking).not.toHaveClass('shadow-pop', 'enabled:hover:-translate-y-px');
     expect(screen.getByRole('radio', { name: 'GKE' })).toBeDisabled();
     expect(screen.getByRole('radio', { name: 'Cloud Run' })).toBeDisabled();
     await user.click(checking);
@@ -641,6 +644,61 @@ describe('Quiz', () => {
 });
 
 describe('Quiz layout', () => {
+  it('lets open options answer the mouse, and pops the right one once answered', async () => {
+    mockApi({
+      '/api/me': me(),
+      '/api/v1/study/sessions/s1': json(view({})),
+      'POST /api/v1/study/sessions/s1/answers': json({
+        outcome: 'WRONG',
+        correctOptionIds: ['o2'],
+        answerMd: null,
+        explanationMd: null,
+        session: view({ answered: 1, current: card }),
+      }),
+    });
+    const user = userEvent.setup();
+    renderAt('/quiz/s1');
+
+    const gke = (await screen.findByRole('radio', { name: 'GKE' })).closest('label');
+    // Hover and press styles apply only while the option's input is enabled.
+    expect(gke).toHaveClass(
+      'has-[input:enabled]:cursor-pointer',
+      'has-[input:enabled]:hover:border-outline',
+    );
+    expect(screen.getByRole('article')).toHaveClass('animate-enter');
+
+    await user.click(screen.getByRole('radio', { name: 'GKE' }));
+    await user.click(screen.getByRole('button', { name: m.check }));
+    await screen.findByText(m.rightAnswer);
+    expect(screen.getByRole('radio', { name: /Cloud Run/ }).closest('label')).toHaveClass(
+      'animate-pop',
+    );
+    expect(gke).not.toHaveClass('animate-pop');
+    expect(screen.getByText(m.wrong, { selector: 'p' })).toHaveClass('animate-reveal');
+    // Next is the screen's primary action: shadow-pop, pressed flat.
+    expect(screen.getByRole('button', { name: m.next })).toHaveClass(
+      'shadow-pop',
+      'animate-reveal',
+      'enabled:active:shadow-none',
+    );
+  });
+
+  it('gives Reveal and the grades a quiet hover and press, and reveals the answer', async () => {
+    mockApi({
+      '/api/me': me(),
+      '/api/v1/study/sessions/s1': json(view({ current: card })),
+    });
+    const user = userEvent.setup();
+    renderAt('/quiz/s1');
+
+    const reveal = await screen.findByRole('button', { name: m.reveal });
+    expect(reveal).toHaveClass('hover:bg-surface', 'active:translate-y-[2px]');
+    expect(reveal).not.toHaveClass('shadow-pop');
+    await user.click(reveal);
+    expect(screen.getByRole('button', { name: m.grades.GOT_IT })).toHaveClass('hover:bg-surface');
+    expect(screen.getByText('Access control.').closest('.animate-reveal')).not.toBeNull();
+  });
+
   it('keeps Check, then the outcome and Next, in the bar pinned to the bottom', async () => {
     mockApi({
       '/api/me': me(),

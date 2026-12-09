@@ -260,8 +260,14 @@ function Card({ card, feedback, busy, error, last, onChoose, onGrade, onNext }: 
 
   const correct = new Set(feedback?.result.correctOptionIds ?? []);
   const button = 'min-h-12 rounded-md border-bold border-outline px-space-4 font-semibold';
+  // The screen's one action (design-system/README.md): shadow-pop, lifted a pixel under the mouse,
+  // pressed flat. Hover only where there is a mouse: Tailwind's hover needs (hover: hover).
+  const primary = `${button} bg-accent text-on-accent shadow-pop transition-[translate,box-shadow] duration-100 ease-out enabled:hover:-translate-x-px enabled:hover:-translate-y-px enabled:active:translate-x-[2px] enabled:active:translate-y-[2px] enabled:active:shadow-none`;
+  // Sending: Check stays pressed down until the answer arrives.
+  const pressed = `${button} bg-accent text-on-accent translate-x-[2px] translate-y-[2px] shadow-none`;
+  const secondary = `${button} transition-[background-color,translate] duration-100 ease-out hover:bg-surface active:translate-y-[2px] active:bg-surface-sunken`;
   return (
-    <article aria-labelledby={promptId} className="flex flex-1 flex-col gap-space-4">
+    <article aria-labelledby={promptId} className="flex flex-1 animate-enter flex-col gap-space-4">
       <div
         id={promptId}
         ref={prompt}
@@ -287,16 +293,17 @@ function Card({ card, feedback, busy, error, last, onChoose, onGrade, onNext }: 
             const state = !answered
               ? picked
                 ? 'border-outline bg-surface-sunken'
-                : 'border-line'
+                : 'border-line has-[input:enabled]:hover:bg-surface'
               : correct.has(option.id)
-                ? 'border-correct bg-correct-bg'
+                ? 'animate-pop border-correct bg-correct-bg'
                 : picked
                   ? 'border-missed bg-missed-bg'
                   : 'border-line opacity-70';
             return (
               <label
                 key={option.id}
-                className={`flex min-h-12 items-start gap-space-3 rounded-md border-bold p-space-3 has-focus-visible:outline-3 has-focus-visible:outline-focus ${state}`}
+                // Open options answer the mouse: pointer, outline, a 2px lift; pressed sits back down.
+                className={`flex min-h-12 items-start gap-space-3 rounded-md border-bold p-space-3 transition-[background-color,border-color,opacity,translate] duration-150 ease-out has-focus-visible:outline-3 has-focus-visible:outline-focus has-[input:enabled]:cursor-pointer has-[input:enabled]:hover:-translate-y-[2px] has-[input:enabled]:hover:border-outline has-[input:enabled]:active:translate-y-0 has-[input:enabled]:active:bg-surface-sunken ${state}`}
               >
                 <input
                   type={multiple ? 'checkbox' : 'radio'}
@@ -326,7 +333,7 @@ function Card({ card, feedback, busy, error, last, onChoose, onGrade, onNext }: 
         <div
           id={explanationId}
           ref={shown as RefObject<HTMLDivElement>}
-          className="scroll-mb-40 rounded-md bg-surface-sunken p-space-3"
+          className="scroll-mb-40 animate-reveal rounded-md bg-surface-sunken p-space-3"
         >
           <p className="type-label text-ink-muted">{m.explanation}</p>
           <Markdown text={feedback.result.explanationMd} />
@@ -336,7 +343,7 @@ function Card({ card, feedback, busy, error, last, onChoose, onGrade, onNext }: 
       {!choice && revealed && (
         <div
           ref={shown as RefObject<HTMLDivElement>}
-          className="flex scroll-mb-40 flex-col gap-space-2 rounded-md bg-surface-sunken p-space-3"
+          className="flex scroll-mb-40 animate-reveal flex-col gap-space-2 rounded-md bg-surface-sunken p-space-3"
         >
           <p className="type-label text-ink-muted">{m.answer}</p>
           <Markdown text={card.answerMd ?? ''} />
@@ -368,7 +375,7 @@ function Card({ card, feedback, busy, error, last, onChoose, onGrade, onNext }: 
             aria-disabled={busy}
             aria-busy={busy}
             onClick={() => onChoose(chosen)}
-            className={`${button} flex items-center justify-center gap-space-2 bg-accent text-on-accent disabled:primary-disabled aria-busy:cursor-progress`}
+            className={`${busy ? pressed : primary} flex items-center justify-center gap-space-2 disabled:primary-disabled aria-busy:cursor-progress`}
           >
             {busy && (
               <LoaderCircle
@@ -383,13 +390,13 @@ function Card({ card, feedback, busy, error, last, onChoose, onGrade, onNext }: 
         )}
 
         {choice && feedback && (
-          <p id={outcomeId} className="font-semibold">
+          <p id={outcomeId} className="animate-reveal font-semibold">
             {feedback.result.outcome === 'CORRECT' ? m.correct : m.wrong}
           </p>
         )}
 
         {!choice && !revealed && (
-          <button type="button" onClick={() => setRevealed(true)} className={button}>
+          <button type="button" onClick={() => setRevealed(true)} className={secondary}>
             {m.reveal}
           </button>
         )}
@@ -406,7 +413,7 @@ function Card({ card, feedback, busy, error, last, onChoose, onGrade, onNext }: 
                   aria-disabled={busy}
                   aria-busy={busy}
                   onClick={() => onGrade(grade)}
-                  className={`${button} flex-1 aria-busy:cursor-progress aria-busy:text-ink-muted`}
+                  className={`${busy ? button : secondary} flex-1 aria-busy:cursor-progress aria-busy:text-ink-muted`}
                 >
                   {m.grades[grade]}
                 </button>
@@ -433,7 +440,7 @@ function Card({ card, feedback, busy, error, last, onChoose, onGrade, onNext }: 
               }
               onNext();
             }}
-            className={`${button} bg-accent text-on-accent`}
+            className={`${primary} animate-reveal`}
           >
             {last ? m.results : m.next}
           </button>
@@ -536,7 +543,7 @@ function Results({ id }: { id: string }) {
   }
   const r = finish.data;
   return (
-    <section className="flex flex-col gap-space-4">
+    <section className="flex animate-enter flex-col gap-space-4">
       <h1 ref={heading} tabIndex={-1} className="type-title">
         {m.doneTitle}
       </h1>
@@ -652,7 +659,7 @@ function ReviewDone({ id }: { id: string }) {
   // Reviews still due today (Keep going): said as well as when the next ones are due.
   const moreToday = counts !== undefined && counts.due + counts.moreDue > 0;
   return (
-    <section className="flex flex-col gap-space-4">
+    <section className="flex animate-enter flex-col gap-space-4">
       <h1 ref={heading} tabIndex={-1} className="type-title">
         {r.doneTitle}
       </h1>
