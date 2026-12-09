@@ -1,0 +1,56 @@
+# Baked into the frontend image (docs/adr/0046-dokploy-dev-hosting.md). Plain HTTP on $PORT: the
+# platform's reverse proxy (Traefik in Dokploy, or any load balancer) does HTTPS and the domain.
+# The same image runs anywhere: set PORT and BACKEND_URL. The old self-hosted TLS setup mounted
+# deploy/Caddyfile over this file instead.
+{
+	# No admin API and no certificates: nothing to manage inside the container.
+	admin off
+	auto_https off
+	servers {
+		# The reverse proxy in front sets X-Forwarded-Proto: https. Trust it from private networks,
+		# so the backend builds https:// URLs (the Google sign-in callback).
+		trusted_proxies static private_ranges
+	}
+}
+
+:{$PORT:8080} {
+	encode zstd gzip
+
+	# The container's own health check (Dockerfile). The app's health is /api/health.
+	handle /healthz {
+		respond "ok" 200
+	}
+
+	# Single origin (ADR-0020): the API keeps its /api prefix (the backend's context path).
+	# BACKEND_URL is the backend's address on the internal network, e.g. http://quode-backend:8080.
+	handle /api/* {
+		reverse_proxy {$BACKEND_URL:http://backend:8080}
+	}
+
+	# Vite puts a content hash in every asset name, so an asset never changes under the same URL.
+	# A missing one (an old tab after a deploy) is a plain 404, never the app shell.
+	handle /assets/* {
+		root * /srv
+		@found file
+		header @found Cache-Control "public, max-age=31536000, immutable"
+		file_server
+	}
+
+	# Everything else: the app shell, client-side routes and unhashed files (sw.js, the manifest).
+	# Always revalidated, so a deploy reaches open tabs and installed apps.
+	handle {
+		root * /srv
+		header Cache-Control "no-cache"
+		try_files {path} /index.html
+		file_server
+	}
+
+	header {
+		Strict-Transport-Security "max-age=31536000; includeSubDomains"
+		X-Content-Type-Options "nosniff"
+		Referrer-Policy "strict-origin-when-cross-origin"
+		Permissions-Policy "camera=(), microphone=(), geolocation=()"
+		Content-Security-Policy "default-src 'self'; img-src 'self' data:; style-src 'self'; script-src 'self'; connect-src 'self'; font-src 'self'; frame-ancestors 'none'; base-uri 'self'; form-action 'self'"
+		-Server
+	}
+}

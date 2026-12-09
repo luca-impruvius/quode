@@ -20,6 +20,6 @@ quode:
     allowed-emails: ${QUODE_ALLOWED_EMAILS}
 
 server:
-  # Behind Caddy: trust X-Forwarded-Proto/Host, so the OAuth callback URL is https://quode.app.
-  # Not testable until the VPS exists (M0-10).
+  # Behind Traefik and the frontend's Caddy: trust X-Forwarded-Proto/Host from private networks, so
+  # the OAuth callback URL is https://<the public domain>.
   forward-headers-strategy: native

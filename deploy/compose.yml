@@ -17,6 +17,9 @@ services:
   caddy:
     image: ${QUODE_REGISTRY:-ghcr.io/luca-impruvius}/quode-frontend:${QUODE_TAG:?set QUODE_TAG in .env}
     restart: unless-stopped
+    # The image runs unprivileged since ADR-0046; this old stack binds 80/443 and owns root-owned
+    # certificate volumes, so it keeps running Caddy as root.
+    user: "0:0"
     ports:
       - "80:80"
       - "443:443"

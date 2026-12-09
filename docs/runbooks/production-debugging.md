@@ -1,5 +1,11 @@
 # Runbook: production debugging
 
+> Since ADR-0046 Quode runs on Dokploy: read logs in the application's **Logs** tab, use the backend container's **Terminal** tab instead of SSH, and roll back by redeploying an earlier deployment. The SSH steps below are for the old server. The backend image has no curl; Actuator answers this from its terminal:
+
+```bash
+bash -c 'exec 3<>/dev/tcp/127.0.0.1/8081; printf "GET /actuator/info HTTP/1.0\r\nHost: localhost\r\n\r\n" >&3; cat <&3'
+```
+
 1. **Get the reference ID** from the error screen, or note the time it happened.
 2. **Read the logs:** `ssh quode-prod` (the alias from `deploy/README.md`), then `cd quode` and
    `docker compose logs backend --since 1h | grep <ref>` (pipe through `jq` for readability).
