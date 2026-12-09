@@ -32,21 +32,26 @@ const card: QuestionCard = {
   explanationMd: 'Who can do what.',
 };
 
-const view = (overrides: Partial<SessionView>): SessionView => ({
-  id: 's1',
-  kind: 'ADHOC',
-  total: 2,
-  answered: 0,
-  correct: 0,
-  partial: 0,
-  wrong: 0,
-  position: 0,
-  states: [],
-  currentAnswer: null,
-  current: single,
-  finishedAt: null,
-  ...overrides,
-});
+// Answered in order unless the test says otherwise: you are on the first unanswered question.
+const view = (overrides: Partial<SessionView>): SessionView => {
+  const total = overrides.total ?? 2;
+  const answered = overrides.answered ?? 0;
+  return {
+    id: 's1',
+    kind: 'ADHOC',
+    total,
+    answered,
+    correct: 0,
+    partial: 0,
+    wrong: 0,
+    position: answered,
+    states: Array.from({ length: total }, (_, i) => (i < answered ? 'CORRECT' : 'UNANSWERED')),
+    currentAnswer: null,
+    current: single,
+    finishedAt: null,
+    ...overrides,
+  };
+};
 
 const json =
   (body: unknown, status = 200) =>
@@ -1052,5 +1057,418 @@ describe('Quizzes tab', () => {
     // The topics button waits for the topics.
     await waitFor(() => expect(screen.getByRole('button', { name: q.chooseTopics })).toBeEnabled());
     expect(screen.getByRole('button', { name: q.start })).toBeDisabled();
+  });
+});
+
+describe('Quiz navigator (#124)', () => {
+  const answeredSingle = (outcome: string) =>
+    view({
+      total: 3,
+      answered: 2,
+      correct: outcome === 'CORRECT' ? 1 : 0,
+      wrong: outcome === 'WRONG' ? 1 : 0,
+      partial: 1,
+      position: 0,
+      states: [outcome, 'PARTIAL', 'SKIPPED'],
+      current: single,
+      currentAnswer: {
+        outcome,
+        selectedOptionIds: ['o1'],
+        grade: null,
+        correctOptionIds: ['o2'],
+        answerMd: null,
+        explanationMd: 'No cluster.',
+      },
+    });
+
+  it('shows right, partly, missed and left beside the progress', async () => {
+    mockApi({
+      '/api/me': me(),
+      '/api/v1/study/sessions/s1': json(
+        view({
+          total: 5,
+          answered: 3,
+          correct: 1,
+          partial: 1,
+          wrong: 1,
+          states: ['CORRECT', 'PARTIAL', 'WRONG', 'UNANSWERED', 'UNANSWERED'],
+        }),
+      ),
+    });
+    renderAt('/quiz/s1');
+    expect(await screen.findByText(m.stats.correct(1))).toBeInTheDocument();
+    expect(screen.getByText(m.stats.partial(1))).toBeInTheDocument();
+    expect(screen.getByText(m.stats.wrong(1))).toBeInTheDocument();
+    expect(screen.getByText(m.stats.left(2))).toBeInTheDocument();
+    expect(screen.getByText(m.progress(4, 5))).toBeInTheDocument();
+  });
+
+  it('skips to the next unanswered question and comes back to it later', async () => {
+    const fetchMock = mockApi({
+      '/api/me': me(),
+      '/api/v1/study/sessions/s1': json(view({})),
+      'PUT /api/v1/study/sessions/s1/position': json(
+        view({ position: 1, current: card, states: ['SKIPPED', 'UNANSWERED'] }),
+      ),
+    });
+    const user = userEvent.setup();
+    renderAt('/quiz/s1');
+    await screen.findByText('Which runs containers serverless?');
+    await user.click(screen.getByRole('button', { name: m.skip }));
+    expect(await screen.findByText('What is IAM?')).toBeInTheDocument();
+    expect(bodyOf(fetchMock, '/api/v1/study/sessions/s1/position')).toEqual({ position: 1 });
+    expect(answerCalls(fetchMock)).toHaveLength(0);
+    expect(screen.getByText(m.progress(2, 2))).toBeInTheDocument();
+  });
+
+  it('offers no Skip when this is the only question left', async () => {
+    mockApi({
+      '/api/me': me(),
+      '/api/v1/study/sessions/s1': json(
+        view({ answered: 1, position: 1, current: card, states: ['CORRECT', 'UNANSWERED'] }),
+      ),
+    });
+    renderAt('/quiz/s1');
+    await screen.findByText('What is IAM?');
+    expect(screen.getByRole('button', { name: m.skip })).toBeDisabled();
+  });
+
+  it('lists every question with its state and goes to the one tapped', async () => {
+    const fetchMock = mockApi({
+      '/api/me': me(),
+      '/api/v1/study/sessions/s1': json(
+        view({
+          total: 3,
+          answered: 1,
+          position: 2,
+          current: card,
+          states: ['WRONG', 'SKIPPED', 'UNANSWERED'],
+        }),
+      ),
+      'PUT /api/v1/study/sessions/s1/position': json(answeredSingle('WRONG')),
+    });
+    const user = userEvent.setup();
+    renderAt('/quiz/s1');
+    await screen.findByText('What is IAM?');
+    await user.click(screen.getByRole('button', { name: m.questions }));
+    const sheet = await screen.findByRole('dialog', { name: m.questionsLong });
+    expect(
+      within(sheet).getByRole('button', { name: m.goTo(2, m.states.SKIPPED) }),
+    ).toBeInTheDocument();
+    expect(
+      within(sheet).getByRole('button', { name: `${m.goTo(3, m.states.UNANSWERED)}, ${m.here}` }),
+    ).toHaveAttribute('aria-current', 'step');
+
+    await user.click(within(sheet).getByRole('button', { name: m.goTo(1, m.states.WRONG) }));
+    expect(await screen.findByText('Which runs containers serverless?')).toBeInTheDocument();
+    expect(bodyOf(fetchMock, '/api/v1/study/sessions/s1/position')).toEqual({ position: 0 });
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+  });
+
+  it('shows an answered question read-only with its feedback, never to be answered again', async () => {
+    const fetchMock = mockApi({
+      '/api/me': me(),
+      '/api/v1/study/sessions/s1': json(answeredSingle('WRONG')),
+      '/api/v1/questions/q1': json(questionView({ id: 'q1' })),
+      'PUT /api/v1/study/sessions/s1/position': json(
+        view({
+          total: 3,
+          answered: 2,
+          position: 2,
+          current: card,
+          states: ['WRONG', 'PARTIAL', 'SKIPPED'],
+        }),
+      ),
+    });
+    const user = userEvent.setup();
+    renderAt('/quiz/s1');
+    await screen.findByText('Which runs containers serverless?');
+    expect(screen.getByText(m.wrong)).toBeInTheDocument();
+    expect(screen.getByText(m.locked)).toBeInTheDocument();
+    expect(screen.getByText('No cluster.')).toBeInTheDocument();
+    expect(screen.getByText(m.yourChoice)).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: m.check })).not.toBeInTheDocument();
+    for (const option of screen.getAllByRole('radio')) {
+      expect(option).toBeDisabled();
+    }
+    await user.keyboard('b');
+    expect(answerCalls(fetchMock)).toHaveLength(0);
+
+    // Next goes on to the next unanswered question.
+    await user.click(screen.getByRole('button', { name: m.next }));
+    expect(await screen.findByText('What is IAM?')).toBeInTheDocument();
+    expect(bodyOf(fetchMock, '/api/v1/study/sessions/s1/position')).toEqual({ position: 2 });
+  });
+
+  it('shows a self-grade given earlier, and the grade keys send nothing', async () => {
+    const fetchMock = mockApi({
+      '/api/me': me(),
+      '/api/v1/questions/q2': json(questionView({ id: 'q2' })),
+      '/api/v1/study/sessions/s1': json(
+        view({
+          answered: 1,
+          partial: 1,
+          position: 1,
+          current: card,
+          states: ['UNANSWERED', 'PARTIAL'],
+          currentAnswer: {
+            outcome: 'PARTIAL',
+            selectedOptionIds: [],
+            grade: 'PARTIAL',
+            correctOptionIds: [],
+            answerMd: 'Access control.',
+            explanationMd: null,
+          },
+        }),
+      ),
+    });
+    const user = userEvent.setup();
+    renderAt('/quiz/s1');
+    expect(await screen.findByText(m.yourGrade(m.grades.PARTIAL))).toBeInTheDocument();
+    expect(screen.getByText('Access control.')).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: m.grades.GOT_IT })).not.toBeInTheDocument();
+    await user.keyboard('1');
+    expect(answerCalls(fetchMock)).toHaveLength(0);
+  });
+
+  it('sends no keys to the card behind the open list', async () => {
+    const fetchMock = mockApi({
+      '/api/me': me(),
+      '/api/v1/study/sessions/s1': json(view({})),
+    });
+    const user = userEvent.setup();
+    renderAt('/quiz/s1');
+    await screen.findByText('Which runs containers serverless?');
+    await user.click(screen.getByRole('button', { name: m.questions }));
+    const sheet = await screen.findByRole('dialog');
+    // Opens on where you are.
+    expect(within(sheet).getByRole('button', { current: 'step' })).toHaveFocus();
+    await user.click(within(sheet).getByRole('checkbox'));
+    await user.keyboard('b{Enter}');
+    expect(answerCalls(fetchMock)).toHaveLength(0);
+    expect(fetchMock.mock.calls.some(([u]) => String(u).endsWith('/position'))).toBe(false);
+  });
+
+  it('keeps the counter on the answered question until Next', async () => {
+    mockApi({
+      '/api/me': me(),
+      '/api/v1/study/sessions/s1': json(view({})),
+      'POST /api/v1/study/sessions/s1/answers': json({
+        outcome: 'CORRECT',
+        correctOptionIds: ['o2'],
+        answerMd: null,
+        explanationMd: null,
+        session: view({ answered: 1, correct: 1, current: card }),
+      }),
+    });
+    const user = userEvent.setup();
+    renderAt('/quiz/s1');
+    await screen.findByText('Which runs containers serverless?');
+    expect(screen.getByText(m.progress(1, 2))).toBeInTheDocument();
+    await user.click(screen.getByLabelText('Cloud Run'));
+    await user.click(screen.getByRole('button', { name: m.check }));
+    expect(await screen.findByText(m.correct)).toBeInTheDocument();
+    expect(screen.getByText(m.progress(1, 2))).toBeInTheDocument();
+    expect(screen.getByText(m.stats.correct(1))).toBeInTheDocument();
+    passNextGuard();
+    await user.click(screen.getByRole('button', { name: m.next }));
+    expect(await screen.findByText('What is IAM?')).toBeInTheDocument();
+    expect(screen.getByText(m.progress(2, 2))).toBeInTheDocument();
+  });
+
+  it('goes on with Enter from an answered question, and to the results when all are answered', async () => {
+    mockApi({
+      '/api/me': me(),
+      '/api/v1/questions/q1': json(questionView({ id: 'q1' })),
+      '/api/v1/study/sessions/s1': json(
+        view({
+          total: 2,
+          answered: 2,
+          correct: 0,
+          wrong: 2,
+          position: 0,
+          states: ['WRONG', 'WRONG'],
+          current: single,
+          currentAnswer: {
+            outcome: 'WRONG',
+            selectedOptionIds: ['o1'],
+            grade: null,
+            correctOptionIds: ['o2'],
+            answerMd: null,
+            explanationMd: null,
+          },
+        }),
+      ),
+      'POST /api/v1/study/sessions/s1/finish': json({
+        total: 2,
+        answered: 2,
+        correct: 0,
+        partial: 0,
+        wrong: 2,
+        missedQuestionIds: [],
+        missed: [],
+      }),
+    });
+    const user = userEvent.setup();
+    renderAt('/quiz/s1');
+    await screen.findByText(m.locked);
+    expect(screen.getByRole('button', { name: m.results })).toBeInTheDocument();
+    await user.keyboard('{Enter}');
+    expect(await screen.findByText(m.score(0, 2))).toBeInTheDocument();
+  });
+
+  it('finishes a review now from the list, back to Today', async () => {
+    mockApi({
+      '/api/me': me(),
+      '/api/v1/review/today': json({
+        due: 0,
+        moreDue: 0,
+        newWaiting: 0,
+        moreNew: 0,
+        doneToday: 1,
+        newToday: 0,
+        nextDueAt: null,
+        sessionId: null,
+      }),
+      '/api/v1/study/sessions/s1': json(
+        view({
+          kind: 'REVIEW',
+          answered: 1,
+          position: 1,
+          current: card,
+          states: ['CORRECT', 'UNANSWERED'],
+        }),
+      ),
+      'POST /api/v1/study/sessions/s1/finish': json({
+        total: 2,
+        answered: 1,
+        correct: 1,
+        partial: 0,
+        wrong: 0,
+        missedQuestionIds: [],
+        missed: [],
+      }),
+    });
+    const user = userEvent.setup();
+    renderAt('/quiz/s1');
+    await screen.findByText('What is IAM?');
+    await user.click(screen.getByRole('button', { name: m.questions }));
+    await user.click(
+      within(await screen.findByRole('dialog')).getByRole('button', { name: m.finishNow }),
+    );
+    expect(await screen.findByText(messages.review.doneTitle)).toBeInTheDocument();
+  });
+
+  it('drops a failed Skip error once you answer, and it stays gone after Next', async () => {
+    mockApi({
+      '/api/me': me(),
+      '/api/v1/study/sessions/s1': json(view({})),
+      'PUT /api/v1/study/sessions/s1/position': json({ title: 'Down', status: 503 }, 503),
+      'POST /api/v1/study/sessions/s1/answers': json({
+        outcome: 'CORRECT',
+        correctOptionIds: ['o2'],
+        answerMd: null,
+        explanationMd: null,
+        session: view({ answered: 1, correct: 1, current: card }),
+      }),
+    });
+    const user = userEvent.setup();
+    renderAt('/quiz/s1');
+    await screen.findByText('Which runs containers serverless?');
+    await user.click(screen.getByRole('button', { name: m.skip }));
+    expect(await screen.findByRole('alert')).toBeInTheDocument();
+    await user.click(screen.getByLabelText('Cloud Run'));
+    await user.click(screen.getByRole('button', { name: m.check }));
+    await screen.findByText(m.correct);
+    expect(screen.queryByRole('alert')).not.toBeInTheDocument();
+    passNextGuard();
+    await user.click(screen.getByRole('button', { name: m.next }));
+    await screen.findByText('What is IAM?');
+    expect(screen.queryByRole('alert')).not.toBeInTheDocument();
+  });
+
+  it('holds Skip while an answer is sent, and the answer while a Skip is sent', async () => {
+    let moved: (response: Response) => void = () => {};
+    const fetchMock = mockApi({
+      '/api/me': me(),
+      '/api/v1/study/sessions/s1': json(view({})),
+      'PUT /api/v1/study/sessions/s1/position': () =>
+        new Promise<Response>((resolve) => {
+          moved = resolve;
+        }),
+    });
+    const user = userEvent.setup();
+    renderAt('/quiz/s1');
+    await screen.findByText('Which runs containers serverless?');
+    await user.click(screen.getByLabelText('Cloud Run'));
+    await user.click(screen.getByRole('button', { name: m.skip }));
+    await user.click(screen.getByRole('button', { name: m.check }));
+    await user.keyboard('{Enter}');
+    expect(answerCalls(fetchMock)).toHaveLength(0);
+    act(() => moved(Response.json(view({ position: 1, current: card }))));
+    expect(await screen.findByText('What is IAM?')).toBeInTheDocument();
+  });
+
+  it('says so when the filter leaves nothing to answer', async () => {
+    mockApi({
+      '/api/me': me(),
+      '/api/v1/questions/q1': json(questionView({ id: 'q1' })),
+      '/api/v1/study/sessions/s1': json(
+        view({
+          answered: 2,
+          position: 0,
+          states: ['CORRECT', 'CORRECT'],
+          currentAnswer: {
+            outcome: 'CORRECT',
+            selectedOptionIds: ['o2'],
+            grade: null,
+            correctOptionIds: ['o2'],
+            answerMd: null,
+            explanationMd: null,
+          },
+        }),
+      ),
+    });
+    const user = userEvent.setup();
+    renderAt('/quiz/s1');
+    await screen.findByText(m.locked);
+    await user.click(screen.getByRole('button', { name: m.questions }));
+    const sheet = await screen.findByRole('dialog');
+    await user.click(within(sheet).getByRole('checkbox', { name: m.onlyOpen }));
+    expect(within(sheet).getByText(m.allAnswered)).toBeInTheDocument();
+    expect(within(sheet).queryByRole('list')).not.toBeInTheDocument();
+  });
+
+  it('finishes now from the list, with the unanswered ones left out', async () => {
+    const fetchMock = mockApi({
+      '/api/me': me(),
+      '/api/v1/study/sessions/s1': json(
+        view({
+          total: 3,
+          answered: 1,
+          correct: 1,
+          position: 1,
+          states: ['CORRECT', 'UNANSWERED', 'UNANSWERED'],
+        }),
+      ),
+      'POST /api/v1/study/sessions/s1/finish': json({
+        total: 3,
+        answered: 1,
+        correct: 1,
+        partial: 0,
+        wrong: 0,
+        missedQuestionIds: [],
+        missed: [],
+      }),
+    });
+    const user = userEvent.setup();
+    renderAt('/quiz/s1');
+    await screen.findByText('Which runs containers serverless?');
+    await user.click(screen.getByRole('button', { name: m.questions }));
+    const sheet = await screen.findByRole('dialog');
+    expect(within(sheet).getByText(m.finishNowHint(2))).toBeInTheDocument();
+    await user.click(within(sheet).getByRole('button', { name: m.finishNow }));
+    expect(await screen.findByText(m.score(1, 3))).toBeInTheDocument();
+    expect(fetchMock.mock.calls.some(([u]) => String(u).endsWith('/finish'))).toBe(true);
   });
 });
