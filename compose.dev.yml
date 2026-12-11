@@ -1,7 +1,7 @@
 # Local development only. Credentials are dev defaults, never used in production.
 services:
   postgres:
-    image: postgres:18
+    image: postgres:19
     # Comes back after a Docker restart; `docker compose -f compose.dev.yml stop` keeps it stopped.
     restart: unless-stopped
     # Docker's 64 MB default /dev/shm is too small for parallel queries.
